@@ -1,0 +1,163 @@
+import React, { useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
+import { Play, Pause, ArrowDownRight } from 'lucide-react';
+import { DEFAULT_TRACK, STREAMING_LINKS } from '../data/artistData';
+import { useAudioEngine } from '../context/AudioEngineContext';
+
+export const HeroSection: React.FC = () => {
+  const { currentTrack, isPlaying, playTrack, togglePlay } = useAudioEngine();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  // Respect prefers-reduced-motion on autoplaying hero backdrop video (Modern Web Guidance)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = (reduce: boolean) => {
+      const v = videoRef.current;
+      if (!v) return;
+      if (reduce) {
+        v.pause();
+      }
+    };
+    sync(mq.matches);
+    const handler = (e: MediaQueryListEvent) => sync(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  return (
+    <section
+      id="top"
+      className="relative min-h-svh w-full overflow-hidden bg-[#0B0C0E] flex flex-col justify-between pt-20 pb-6 px-4 sm:px-8"
+    >
+      {/* Full-bleed monochrome high-contrast artist video backdrop (alexandracapitanescu.com nod) */}
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <video
+          ref={videoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          width={1920}
+          height={1080}
+          poster="/Artist/13.jpg"
+          preload="metadata"
+          className="h-full w-full object-cover grayscale contrast-125 brightness-[0.46] scale-[1.02]"
+        >
+          <source src="/Artist/Artist%20Video%201.mp4" type="video/mp4" />
+        </video>
+
+        {/* Subtle emerald & obsidian vignette so foreground type stays razor-sharp */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/35 to-[#0B0C0E]/75" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_24%,rgba(13,79,43,0.42),transparent_55%)]" />
+      </div>
+
+      {/* Center-Left Monumental Hip-Hop Headline + Graffiti Sticker Lockup */}
+      <div className="relative z-10 mx-auto w-full max-w-7xl my-auto pt-8 pb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-3xl"
+        >
+          <img
+            src="/Typography%20Art/hrld-bubble-brand.png"
+            alt="Hrld Vicada Graffiti Logo"
+            width={340}
+            height={185}
+            {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
+            className="w-52 sm:w-64 md:w-[290px] h-auto object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.85)]"
+          />
+
+          <h1 className="mt-3 font-display text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[0.98] text-[#F4F3EF]">
+            Straight out of CDO.
+            <br />
+            Built from concrete &amp; gold.
+          </h1>
+
+          <p className="mt-3 max-w-xl text-sm sm:text-base text-white/80 leading-relaxed">
+            Turn up the <strong className="text-[#FACC15] font-semibold">7665 ALBUM</strong> or step inside the late-night visual sessions.
+          </p>
+
+          {/* Google Antigravity-inspired Dual Pill CTAs adapted to 60/30/10 Hip-Hop Palette */}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (isPlaying) {
+                  togglePlay();
+                } else {
+                  playTrack(currentTrack || DEFAULT_TRACK);
+                }
+              }}
+              className="inline-flex items-center gap-2.5 rounded-full bg-[#FACC15] px-6 py-3 text-sm font-bold tracking-wide text-[#0B0C0E] transition-transform duration-200 hover:scale-[1.03] cursor-pointer shadow-lg"
+            >
+              {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+              <span>{isPlaying ? `Playing ${currentTrack.title}` : `Spin ${currentTrack?.title || DEFAULT_TRACK.title}`}</span>
+            </button>
+
+            <a
+              href="#visual-ep"
+              className="inline-flex items-center gap-2 rounded-full bg-[#13161A]/90 border border-white/20 px-6 py-3 text-sm font-semibold text-[#F4F3EF] backdrop-blur-md hover:border-[#22C55E] hover:bg-[#0D4F2B]/80 transition-colors"
+            >
+              <span>Watch Visual EP</span>
+              <ArrowDownRight className="h-4 w-4 text-[#FACC15]" />
+            </a>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Bottom Bar: Split-Letter Streaming Stack (Left) + Floating Featured Release Card (Right) */}
+      <div className="relative z-10 mx-auto w-full max-w-7xl flex flex-col md:flex-row md:items-end justify-between gap-6">
+        {/* alexandracapitanescu.com Split-Word Streaming Links */}
+        <ul className="flex flex-col gap-0.5" aria-label="Streaming platforms">
+          {STREAMING_LINKS.map((item) => (
+            <li key={item.label}>
+              <a
+                href={item.href}
+                className="group inline-flex items-baseline gap-2 font-display text-xl sm:text-2xl font-bold tracking-wider text-[#F4F3EF]/90 hover:text-[#FACC15] transition-colors"
+              >
+                <span className="inline-flex items-baseline">
+                  <span>{item.split[0]}</span>
+                  <span className="inline-block w-4 sm:w-6 transition-[width] duration-300 group-hover:w-0" />
+                  <span>{item.split[1]}</span>
+                </span>
+                <ArrowDownRight className="h-3.5 w-3.5 text-[#22C55E] group-hover:text-[#FACC15] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        {/* Floating Featured Album Card (alexandracapitanescu.com bottom-right card + Google rounded polish) */}
+        <a
+          href="#album-7665"
+          className="group w-full md:w-[320px] rounded-3xl border border-white/15 bg-[#121519]/90 backdrop-blur-xl overflow-hidden transition-transform duration-300 hover:-translate-y-1 shadow-2xl"
+        >
+          <div className="relative h-28 w-full overflow-hidden">
+            <img
+              src="/Artist/16.jpg"
+              alt="Hrld Vicada in yellow jersey for 7665 Album"
+              width={400}
+              height={240}
+              className="h-full w-full object-cover object-[50%_68%] transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#121519] via-transparent to-transparent" />
+          </div>
+
+          <div className="p-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="font-poster text-2xl tracking-wide text-[#F4F3EF] group-hover:text-[#FACC15] transition-colors">
+                7665 ALBUM
+              </p>
+              <p className="font-mono-tech text-xs text-white/60 mt-0.5">
+                7 TRACKS OUT NOW
+              </p>
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D4F2B] text-[#FACC15] group-hover:bg-[#FACC15] group-hover:text-[#0B0C0E] transition-colors">
+              <ArrowDownRight className="h-4 w-4" />
+            </span>
+          </div>
+        </a>
+      </div>
+    </section>
+  );
+};

@@ -1,0 +1,196 @@
+import React, { createContext, useContext, useRef, useState, useEffect, useCallback } from 'react';
+import { ALL_TRACKS, TrackItem } from '../data/artistData';
+
+interface AudioEngineContextValue {
+  tracks: TrackItem[];
+  currentTrack: TrackItem;
+  isPlaying: boolean;
+  isMuted: boolean;
+  currentTime: number;
+  duration: number;
+  playTrack: (track: TrackItem) => void;
+  togglePlay: () => void;
+  nextTrack: () => void;
+  prevTrack: () => void;
+  seek: (time: number) => void;
+  toggleMute: () => void;
+  pauseForVideo: () => void;
+  /** Reads real-time FFT frequency data (0..255) without triggering React state re-renders */
+  readFrequencyData: (target: Uint8Array<ArrayBuffer>) => boolean;
+}
+
+const AudioEngineContext = createContext<AudioEngineContextValue | null>(null);
+
+export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceConnectedRef = useRef(false);
+
+  const currentTrack = ALL_TRACKS[currentIndex];
+
+  const ensureWebAudioGraph = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!audioCtxRef.current) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      audioCtxRef.current = new AudioCtx();
+    }
+    if (audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume().catch(() => {});
+    }
+    if (!sourceConnectedRef.current && audioCtxRef.current) {
+      try {
+        const analyser = audioCtxRef.current.createAnalyser();
+        analyser.fftSize = 128;
+        analyser.smoothingTimeConstant = 0.82;
+        const source = audioCtxRef.current.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(audioCtxRef.current.destination);
+        analyserRef.current = analyser;
+        sourceConnectedRef.current = true;
+      } catch {
+        // Fallback if already connected
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.src = ALL_TRACKS[0].src;
+    audioRef.current = audio;
+
+    const onTime = () => setCurrentTime(audio.currentTime);
+    const onMeta = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+    const onEnded = () => {
+      setCurrentIndex((prev) => {
+        const nextIdx = (prev + 1) % ALL_TRACKS.length;
+        audio.src = ALL_TRACKS[nextIdx].src;
+        audio.play().catch(() => setIsPlaying(false));
+        return nextIdx;
+      });
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+
+    audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('loadedmetadata', onMeta);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+
+    return () => {
+      audio.pause();
+      audio.removeEventListener('timeupdate', onTime);
+      audio.removeEventListener('loadedmetadata', onMeta);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+    };
+  }, []);
+
+  const playTrack = useCallback(
+    (track: TrackItem) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      ensureWebAudioGraph();
+      const idx = ALL_TRACKS.findIndex((t) => t.id === track.id);
+      if (idx !== -1 && idx !== currentIndex) {
+        setCurrentIndex(idx);
+        audio.src = track.src;
+        audio.currentTime = 0;
+      } else if (!audio.src.endsWith(track.src)) {
+        audio.src = track.src;
+      }
+      audio.play().catch(() => setIsPlaying(false));
+    },
+    [currentIndex, ensureWebAudioGraph]
+  );
+
+  const togglePlay = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    ensureWebAudioGraph();
+    if (audio.paused) {
+      audio.play().catch(() => setIsPlaying(false));
+    } else {
+      audio.pause();
+    }
+  }, [ensureWebAudioGraph]);
+
+  const nextTrack = useCallback(() => {
+    const nextIdx = (currentIndex + 1) % ALL_TRACKS.length;
+    playTrack(ALL_TRACKS[nextIdx]);
+  }, [currentIndex, playTrack]);
+
+  const prevTrack = useCallback(() => {
+    const prevIdx = (currentIndex - 1 + ALL_TRACKS.length) % ALL_TRACKS.length;
+    playTrack(ALL_TRACKS[prevIdx]);
+  }, [currentIndex, playTrack]);
+
+  const seek = useCallback((time: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = time;
+    setCurrentTime(time);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = !audio.muted;
+    setIsMuted(audio.muted);
+  }, []);
+
+  const pauseForVideo = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+  }, []);
+
+  const readFrequencyData = useCallback((target: Uint8Array<ArrayBuffer>): boolean => {
+    const analyser = analyserRef.current;
+    const audio = audioRef.current;
+    if (!analyser || !audio || audio.paused) return false;
+    analyser.getByteFrequencyData(target);
+    return true;
+  }, []);
+
+  return (
+    <AudioEngineContext.Provider
+      value={{
+        tracks: ALL_TRACKS,
+        currentTrack,
+        isPlaying,
+        isMuted,
+        currentTime,
+        duration,
+        playTrack,
+        togglePlay,
+        nextTrack,
+        prevTrack,
+        seek,
+        toggleMute,
+        pauseForVideo,
+        readFrequencyData,
+      }}
+    >
+      {children}
+    </AudioEngineContext.Provider>
+  );
+};
+
+export const useAudioEngine = () => {
+  const ctx = useContext(AudioEngineContext);
+  if (!ctx) throw new Error('useAudioEngine must be used within AudioEngineProvider');
+  return ctx;
+};

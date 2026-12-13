@@ -1,0 +1,147 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Maximize2 } from 'lucide-react';
+import { ARTIST_GALLERY, PhotoItem } from '../data/artistData';
+
+const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => void }> = ({
+  item,
+  onSelect,
+}) => {
+  const cardRef = useRef<HTMLButtonElement | null>(null);
+
+  // Direct DOM transform for 3D tilt (zero React state re-renders per frame)
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const el = cardRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    el.style.transform = `perspective(900px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 7).toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+  };
+
+  const handlePointerLeave = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+  };
+
+  return (
+    <button
+      ref={cardRef}
+      type="button"
+      onClick={() => onSelect(item)}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={{ transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+      className={`group relative overflow-hidden rounded-[26px] border border-white/12 bg-[#14181E] text-left cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FACC15] ${item.span} ${item.aspect}`}
+    >
+      <img
+        src={item.src}
+        alt={item.caption}
+        width={700}
+        height={700}
+        loading="lazy"
+        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+          item.id === 'p16' || item.id === 'p15' ? 'object-[50%_75%]' : 'object-center'
+        }`}
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0C0E]/90 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity" />
+
+      <span className="pointer-events-none absolute right-4 bottom-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#0B0C0E]/80 border border-white/20 text-[#FACC15] opacity-0 group-hover:opacity-100 transition-opacity">
+        <Maximize2 className="h-3.5 w-3.5" />
+      </span>
+    </button>
+  );
+};
+
+export const ArtistGalleryBento: React.FC = () => {
+  const [activePhoto, setActivePhoto] = useState<PhotoItem | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const onClose = () => setActivePhoto(null);
+    dialog.addEventListener('close', onClose);
+
+    let onClick: ((e: MouseEvent) => void) | null = null;
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      onClick = (event: MouseEvent) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      };
+      dialog.addEventListener('click', onClick);
+    }
+
+    return () => {
+      dialog.removeEventListener('close', onClose);
+      if (onClick) dialog.removeEventListener('click', onClick);
+    };
+  }, []);
+
+  const openPhoto = (photo: PhotoItem) => {
+    setActivePhoto(photo);
+    requestAnimationFrame(() => {
+      dialogRef.current?.showModal();
+    });
+  };
+
+  return (
+    <section id="gallery" className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[#0B0C0E]">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
+            PRESS &amp; STREET FRAMES
+          </h2>
+          <p className="max-w-md text-sm sm:text-base text-white/70">
+            Late-night flash portraits and CDO studio sessions. Tap any frame to inspect full size.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-4 sm:gap-5">
+          {ARTIST_GALLERY.map((photo) => (
+            <TiltPhotoCard key={photo.id} item={photo} onSelect={openPhoto} />
+          ))}
+        </div>
+      </div>
+
+      {/* Native Lightbox Dialog */}
+      <dialog
+        ref={dialogRef}
+        {...({ closedby: 'any' } as React.DialogHTMLAttributes<HTMLDialogElement>)}
+        aria-labelledby="lightbox-photo-caption"
+        className="m-auto w-[min(92vw,860px)] rounded-3xl border border-white/15 bg-[#101318] p-4 sm:p-6 text-[#F4F3EF] shadow-2xl"
+      >
+        <div className="flex items-center justify-end pb-3">
+          <h1 id="lightbox-photo-caption" className="sr-only">
+            {activePhoto?.caption || 'Press photo'}
+          </h1>
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            autoFocus
+            aria-label="Close photo preview"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/8 text-white hover:bg-[#FACC15] hover:text-[#0B0C0E] transition-colors cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {activePhoto && (
+          <img
+            src={activePhoto.src}
+            alt={activePhoto.caption}
+            width={1000}
+            height={1000}
+            className="max-h-[78vh] w-full rounded-2xl object-contain bg-black"
+          />
+        )}
+      </dialog>
+    </section>
+  );
+};

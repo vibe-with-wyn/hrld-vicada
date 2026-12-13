@@ -1,0 +1,251 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0b0c0e;
+  --bg-charcoal: #13161a;
+  --bg-concrete: #f3f2ee;
+  --surface-emerald: #0d4f2b;
+  --surface-emerald-deep: #08351c;
+  --accent-yellow: #facc15;
+  --accent-green: #22c55e;
+  --ink-light: #f4f3ef;
+  --ink-muted: #9ca3af;
+
+  --font-gothic: "Pirata One", Georgia, serif;
+  --font-display: "Syne", sans-serif;
+  --font-poster: "Anton", Impact, sans-serif;
+  --font-body: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "Space Mono", monospace;
+}
+
+html {
+  font-family: var(--font-body);
+  background-color: var(--bg-obsidian);
+  color: var(--ink-light);
+}
+
+.font-gothic {
+  font-family: var(--font-gothic);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-poster {
+  font-family: var(--font-poster);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Native Top-Layer Modal Dialog rules (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(8, 10, 12, 0.86);
+  backdrop-filter: blur(8px);
+}
+
+/* Subtle concrete grain overlay for physical street texture */
+.concrete-grain {
+  background-image: radial-gradient(rgba(11, 12, 14, 0.08) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+/* Opt-in continuous rotation for vinyl / live indicators (Modern Web Guidance) */
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes emblem-spin-3d {
+  0% {
+    transform: rotateX(6deg) rotateY(0deg) rotateZ(-2deg);
+  }
+  50% {
+    transform: rotateX(-6deg) rotateY(180deg) rotateZ(2deg);
+  }
+  100% {
+    transform: rotateX(6deg) rotateY(360deg) rotateZ(-2deg);
+  }
+}
+
+@keyframes glint-pulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.8) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15) rotate(15deg);
+  }
+}
+
+.animate-emblem-3d {
+  transform-style: preserve-3d;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: emblem-spin-3d 7.5s linear infinite;
+  }
+}
+
+.animate-glint {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: glint-pulse 3.2s ease-in-out infinite;
+  }
+}
+
+.animate-vinyl {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: vinyl-spin 11s linear infinite;
+  }
+}
+
+.animate-vinyl-paused {
+  animation-play-state: paused;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0c0e;
+}
+::-webkit-scrollbar-thumb {
+  background: #0d4f2b;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #22c55e;
+}
+
+/* Modern animated customizable <select> dropdown (Modern Web Guidance) */
+.hrld-select,
+.hrld-select::picker(select) {
+  appearance: base-select;
+}
+
+.hrld-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: #0b0c0e;
+  color: #f4f3ef;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 1rem;
+  padding: 0.72rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color-scheme: dark;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.hrld-select:hover,
+.hrld-select:focus-visible {
+  border-color: #facc15;
+  outline: none;
+}
+
+.hrld-select::picker-icon {
+  color: rgba(244, 243, 239, 0.65);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hrld-select:open::picker-icon {
+  transform: rotate(180deg);
+}
+
+.hrld-select::picker(select) {
+  background: #101418;
+  color: #f4f3ef;
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-radius: 1rem;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.85);
+  padding: 0.35rem;
+  margin-top: 0.35rem;
+  width: anchor-size(width);
+  transition:
+    display,
+    overlay,
+    opacity cubic-bezier(0.22, 1, 0.36, 1),
+    transform cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 0.24s;
+  transition-behavior: allow-discrete;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.hrld-select:open::picker(select) {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@starting-style {
+  .hrld-select:open::picker(select) {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.hrld-select option {
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+  color: rgba(244, 243, 239, 0.82);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.hrld-select option:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #f4f3ef;
+}
+
+.hrld-select option:checked {
+  background-color: #0d4f2b;
+  color: #facc15;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hrld-select::picker-icon,
+  .hrld-select::picker(select) {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* Custom Spray-Paint Can Cursor — hardware-composited CSS SVG cursor (0ms lag, Kerls approach) */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html,
+  body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(3,3) rotate(-32 10 10)'%3E%3Crect x='7' y='0' width='4' height='3.5' rx='0.7' fill='%23F4F3EF' stroke='%230B0C0E' stroke-width='1.1'/%3E%3Ccircle cx='7.4' cy='1.7' r='0.8' fill='%230B0C0E'/%3E%3Cpath d='M5 6 C5 4.2 7 3.5 9 3.5 C11 3.5 13 4.2 13 6 Z' fill='%23CBD5E1' stroke='%230B0C0E' stroke-width='1.1'/%3E%3Crect x='4.2' y='6' width='9.6' height='15.5' rx='1.5' fill='%2316A34A' stroke='%230B0C0E' stroke-width='1.2'/%3E%3Crect x='4.8' y='9.5' width='8.4' height='7' fill='%23FACC15'/%3E%3Crect x='6' y='6.8' width='1.4' height='14' fill='%23FFFFFF' fill-opacity='0.28'/%3E%3C/g%3E%3C/svg%3E") 4 4, auto;
+  }
+
+  a,
+  button,
+  [role="button"],
+  [role="slider"],
+  summary,
+  label[for],
+  select {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='4' cy='4' r='3.5' fill='%23FACC15' fill-opacity='0.45'/%3E%3Cg transform='translate(3,3) rotate(-32 10 10)'%3E%3Crect x='7' y='0' width='4' height='3.5' rx='0.7' fill='%23FACC15' stroke='%230B0C0E' stroke-width='1.1'/%3E%3Ccircle cx='7.4' cy='1.7' r='0.8' fill='%230B0C0E'/%3E%3Cpath d='M5 6 C5 4.2 7 3.5 9 3.5 C11 3.5 13 4.2 13 6 Z' fill='%23E2E8F0' stroke='%230B0C0E' stroke-width='1.1'/%3E%3Crect x='4.2' y='6' width='9.6' height='15.5' rx='1.5' fill='%23FACC15' stroke='%230B0C0E' stroke-width='1.2'/%3E%3Crect x='4.8' y='9.5' width='8.4' height='7' fill='%230D4F2B'/%3E%3Crect x='6' y='6.8' width='1.4' height='14' fill='%23FFFFFF' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E") 4 4, pointer !important;
+  }
+
+  input,
+  textarea {
+    cursor: text;
+  }
+}
+

@@ -1,0 +1,872 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  X,
+  Send,
+  Copy,
+  Check,
+  Mail,
+  Phone,
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Loader2,
+} from 'lucide-react';
+
+export type InquiryKind = 'event' | 'collab' | 'sync' | 'press';
+
+const INQUIRY_OPTIONS: { id: InquiryKind; label: string }[] = [
+  { id: 'event', label: 'Live Show / Event' },
+  { id: 'collab', label: 'Feature / Collab' },
+  { id: 'sync', label: 'Sync / Licensing' },
+  { id: 'press', label: 'Press / Management' },
+];
+
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const MANAGEMENT_EMAIL = 'haroldvicada72@gmail.com';
+
+interface LocationSuggestion {
+  id: string;
+  primary: string;
+  secondary: string;
+  fullLabel: string;
+}
+
+const QUICK_LOCATIONS: LocationSuggestion[] = [
+  {
+    id: 'quick-cdo',
+    primary: 'Cagayan de Oro',
+    secondary: 'Northern Mindanao, Philippines',
+    fullLabel: 'Cagayan de Oro, Philippines',
+  },
+  {
+    id: 'quick-mnl',
+    primary: 'Manila',
+    secondary: 'Metro Manila, Philippines',
+    fullLabel: 'Manila, Metro Manila, Philippines',
+  },
+  {
+    id: 'quick-bgc',
+    primary: 'Bonifacio Global City (BGC)',
+    secondary: 'Taguig, Metro Manila',
+    fullLabel: 'BGC, Taguig, Metro Manila',
+  },
+  {
+    id: 'quick-ceb',
+    primary: 'Cebu City',
+    secondary: 'Central Visayas, Philippines',
+    fullLabel: 'Cebu City, Philippines',
+  },
+  {
+    id: 'quick-dvo',
+    primary: 'Davao City',
+    secondary: 'Davao Region, Philippines',
+    fullLabel: 'Davao City, Philippines',
+  },
+];
+
+function dedupeSuggestions(items: Omit<LocationSuggestion, 'id'>[], prefix: string): LocationSuggestion[] {
+  const seen = new Set<string>();
+  const unique: LocationSuggestion[] = [];
+  for (const item of items) {
+    if (!item.primary || seen.has(item.fullLabel.toLowerCase())) continue;
+    seen.add(item.fullLabel.toLowerCase());
+    unique.push({ ...item, id: `${prefix}-${unique.length}` });
+  }
+  return unique;
+}
+
+async function fetchFromPhoton(query: string, signal: AbortSignal): Promise<LocationSuggestion[]> {
+  const res = await fetch(
+    `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`,
+    { signal }
+  );
+  if (!res.ok) throw new Error('Photon API error');
+  const data = (await res.json()) as {
+    features?: Array<{
+      properties?: {
+        name?: string;
+        city?: string;
+        town?: string;
+        state?: string;
+        country?: string;
+      };
+    }>;
+  };
+  const raw = (data.features ?? []).map((feat) => {
+    const p = feat.properties ?? {};
+    const primary = p.name || p.city || p.town || p.state || '';
+    const locality = p.city && p.city !== primary ? p.city : p.town && p.town !== primary ? p.town : '';
+    const secondary = [locality, p.state, p.country].filter(Boolean).join(', ');
+    return { primary, secondary, fullLabel: secondary ? `${primary}, ${secondary}` : primary };
+  });
+  return dedupeSuggestions(raw, 'photon');
+}
+
+async function fetchFromOpenMeteo(query: string, signal: AbortSignal): Promise<LocationSuggestion[]> {
+  const res = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`,
+    { signal }
+  );
+  if (!res.ok) throw new Error('Open-Meteo API error');
+  const data = (await res.json()) as {
+    results?: Array<{ name?: string; admin1?: string; country?: string }>;
+  };
+  const raw = (data.results ?? []).map((r) => {
+    const primary = r.name ?? '';
+    const secondary = [r.admin1, r.country].filter(Boolean).join(', ');
+    return { primary, secondary, fullLabel: secondary ? `${primary}, ${secondary}` : primary };
+  });
+  return dedupeSuggestions(raw, 'openmeteo');
+}
+
+async function fetchFromNominatim(query: string, signal: AbortSignal): Promise<LocationSuggestion[]> {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&limit=6&accept-language=en`,
+    { signal }
+  );
+  if (!res.ok) throw new Error('Nominatim API error');
+  const data = (await res.json()) as Array<{
+    name?: string;
+    display_name?: string;
+    address?: { city?: string; town?: string; state?: string; country?: string };
+  }>;
+  const raw = data.map((item) => {
+    const fallbackName = item.display_name?.split(',')[0]?.trim() ?? '';
+    const primary = item.name || fallbackName;
+    const addr = item.address ?? {};
+    const locality = addr.city && addr.city !== primary ? addr.city : addr.town && addr.town !== primary ? addr.town : '';
+    const secondary = [locality, addr.state, addr.country].filter(Boolean).join(', ');
+    return { primary, secondary, fullLabel: secondary ? `${primary}, ${secondary}` : primary };
+  });
+  return dedupeSuggestions(raw, 'nominatim');
+}
+
+// 3-provider location fallback chain: Photon -> Open-Meteo -> Nominatim -> offline PH presets
+async function fetchLocationsWithFallback(
+  query: string,
+  signal: AbortSignal
+): Promise<LocationSuggestion[]> {
+  const providers = [fetchFromPhoton, fetchFromOpenMeteo, fetchFromNominatim];
+  for (const provider of providers) {
+    try {
+      const results = await provider(query, signal);
+      if (results.length > 0) return results;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+    }
+  }
+  return QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(query.toLowerCase()));
+}
+
+function toIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatReadableDate(iso: string): string {
+  if (!iso) return 'Flexible / TBD';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+interface InquiryModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  const today = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }, []);
+  const todayIso = useMemo(() => toIsoDate(today), [today]);
+
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [targetDate, setTargetDate] = useState('');
+  const [dateFlexible, setDateFlexible] = useState(false);
+
+  const [kind, setKind] = useState<InquiryKind>('event');
+  const [replyMethod, setReplyMethod] = useState<'email' | 'phone'>('email');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [callWindow, setCallWindow] = useState('Afternoon (1 PM - 5 PM)');
+  const [locationOrOrg, setLocationOrOrg] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // 3-API dynamic location autocomplete for Live Show / Event ("City & Venue")
+  const locationBoxRef = useRef<HTMLDivElement | null>(null);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationResults, setLocationResults] = useState<LocationSuggestion[]>(QUICK_LOCATIONS);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!isOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => onClose();
+    dialog.addEventListener('close', handleClose);
+
+    let handleOutsideClick: ((e: MouseEvent) => void) | null = null;
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      handleOutsideClick = (event: MouseEvent) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      };
+      dialog.addEventListener('click', handleOutsideClick);
+    }
+
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+      if (handleOutsideClick) dialog.removeEventListener('click', handleOutsideClick);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    if (kind !== 'event' || !locationOpen) return;
+
+    const query = locationOrOrg.trim();
+    if (query.length < 2) {
+      setLocationResults(QUICK_LOCATIONS);
+      setLocationLoading(false);
+      setHighlightedIdx(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLocationLoading(true);
+      try {
+        const mapped = await fetchLocationsWithFallback(query, controller.signal);
+        setLocationResults(mapped);
+        setHighlightedIdx(mapped.length > 0 ? 0 : -1);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setLocationResults(
+            QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(query.toLowerCase()))
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLocationLoading(false);
+        }
+      }
+    }, 220);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [locationOrOrg, locationOpen, kind]);
+
+  useEffect(() => {
+    if (!locationOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (locationBoxRef.current && !locationBoxRef.current.contains(e.target as Node)) {
+        setLocationOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [locationOpen]);
+
+  const calendarDays = useMemo(() => {
+    const firstOfMonth = new Date(viewYear, viewMonth, 1);
+    const startOffset = firstOfMonth.getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    const cells: Array<{ day: number | null; iso: string | null; isPast: boolean }> = [];
+    for (let i = 0; i < startOffset; i++) {
+      cells.push({ day: null, iso: null, isPast: true });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cellDate = new Date(viewYear, viewMonth, d);
+      cells.push({
+        day: d,
+        iso: toIsoDate(cellDate),
+        isPast: cellDate < today,
+      });
+    }
+    return cells;
+  }, [viewYear, viewMonth, today]);
+
+  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const canGoPrevMonth =
+    viewYear > today.getFullYear() ||
+    (viewYear === today.getFullYear() && viewMonth > today.getMonth());
+
+  const stepMonth = (delta: -1 | 1) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    if (
+      next.getFullYear() < today.getFullYear() ||
+      (next.getFullYear() === today.getFullYear() && next.getMonth() < today.getMonth())
+    ) {
+      return;
+    }
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const handleSelectCalendarDate = (iso: string) => {
+    setTargetDate(iso);
+    setDateFlexible(false);
+  };
+
+  const handleSelectLocation = (item: LocationSuggestion) => {
+    setLocationOrOrg(item.fullLabel);
+    setLocationOpen(false);
+    setHighlightedIdx(-1);
+  };
+
+  const dateDisplay = dateFlexible
+    ? 'Flexible Date'
+    : targetDate
+      ? formatReadableDate(targetDate)
+      : 'Select on calendar';
+
+  const kindLabel = INQUIRY_OPTIONS.find((o) => o.id === kind)?.label ?? 'Inquiry';
+
+  const buildBrief = () => {
+    return [
+      `Purpose: ${kindLabel}`,
+      `From: ${name}`,
+      `Preferred Contact: ${replyMethod === 'phone' ? `Phone Call (${phone})` : `Email (${email})`}`,
+      replyMethod === 'phone' ? `Best Time to Call: ${callWindow}` : null,
+      locationOrOrg ? `${kind === 'event' ? 'City / Venue' : 'Company / Link'}: ${locationOrOrg}` : null,
+      `Target Date: ${dateFlexible ? 'Flexible / TBD' : formatReadableDate(targetDate)}`,
+      '',
+      message,
+    ]
+      .filter((line): line is string => line !== null)
+      .join('\n');
+  };
+
+  const buildMailtoHref = () => {
+    const subject = `[${kindLabel}] ${name}${locationOrOrg ? ` (${locationOrOrg})` : ''}`;
+    return `mailto:${MANAGEMENT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+      buildBrief()
+    )}`;
+  };
+
+  const handleCopyBrief = () => {
+    navigator.clipboard?.writeText(buildBrief()).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
+    if (!name.trim() || !hasContact || !message.trim()) return;
+    setSubmitted(true);
+    window.location.href = buildMailtoHref();
+  };
+
+  const resetForm = () => {
+    setSubmitted(false);
+    setName('');
+    setEmail('');
+    setPhone('');
+    setLocationOrOrg('');
+    setTargetDate('');
+    setDateFlexible(false);
+    setMessage('');
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      {...({ closedby: 'any' } as React.DialogHTMLAttributes<HTMLDialogElement>)}
+      aria-labelledby="inquiry-modal-title"
+      className="m-auto w-[min(95vw,940px)] max-lg:max-h-[92vh] max-lg:overflow-y-auto lg:overflow-visible rounded-[28px] border border-white/15 bg-[#101418] p-5 sm:p-8 text-[#F4F3EF] shadow-2xl"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
+        <div>
+          <h1 id="inquiry-modal-title" className="font-poster text-3xl sm:text-4xl tracking-wide text-[#FACC15]">
+            BOOKING &amp; INQUIRIES
+          </h1>
+          <p className="mt-1 text-sm text-white/70">
+            Live shows, features, licensing, press, or direct management inquiries.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => dialogRef.current?.close()}
+          autoFocus
+          aria-label="Close inquiry modal"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white hover:bg-[#FACC15] hover:text-[#0B0C0E] transition-colors cursor-pointer"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      {submitted ? (
+        <div className="py-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#0D4F2B] text-[#FACC15]">
+            <Check className="h-6 w-6" />
+          </div>
+          <h2 className="mt-4 font-display text-2xl font-bold text-[#F4F3EF]">
+            {replyMethod === 'phone' ? `Callback request ready for ${name}` : 'Your inquiry brief is ready'}
+          </h2>
+          <p className="mt-2 text-sm text-white/70 max-w-md mx-auto">
+            {kindLabel} | {dateDisplay}
+            {replyMethod === 'phone' ? ` | Call ${phone} (${callWindow})` : ''}
+          </p>
+          <p className="mt-2 text-xs text-white/55 max-w-md mx-auto">
+            Your email app should open with everything filled out. If it did not open, copy your brief or email {MANAGEMENT_EMAIL} directly.
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href={buildMailtoHref()}
+              className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 text-sm font-bold text-[#0B0C0E] hover:scale-105 transition-transform"
+            >
+              <Mail className="h-4 w-4" />
+              <span>Open Email App</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={handleCopyBrief}
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 font-mono-tech text-xs text-white hover:border-[#22C55E] transition-colors cursor-pointer"
+            >
+              {copied ? <Check className="h-4 w-4 text-[#22C55E]" /> : <Copy className="h-4 w-4" />}
+              <span>{copied ? 'Copied Brief' : 'Copy Brief'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-full px-4 py-3 text-xs text-white/60 hover:text-white cursor-pointer"
+            >
+              New Inquiry
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left 5 Cols: Custom Monthly Calendar Picker (Kerls pattern in Hrld colors) */}
+          <div className="lg:col-span-5 flex flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-br from-[#0D4F2B]/35 via-[#0B0C0E] to-[#0B0C0E] p-5">
+            <div>
+              <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+                <div className="flex items-center gap-2 text-[#F4F3EF]">
+                  <CalendarIcon className="h-4 w-4 text-[#FACC15]" />
+                  <span className="font-display text-lg font-bold tracking-tight">
+                    {monthLabel}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(-1)}
+                    disabled={!canGoPrevMonth}
+                    aria-label="Previous month"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F4F3EF] transition-colors hover:border-[#FACC15] hover:text-[#FACC15] disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(1)}
+                    aria-label="Next month"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#F4F3EF] transition-colors hover:border-[#FACC15] hover:text-[#FACC15] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-7 gap-1 text-center font-mono-tech text-[10px] tracking-widest text-white/50 uppercase">
+                {WEEKDAYS.map((day) => (
+                  <div key={day} className="py-1.5">
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className="mt-1 grid grid-cols-7 gap-1"
+                role="grid"
+                aria-label={`Calendar for ${monthLabel}`}
+              >
+                {calendarDays.map((cell, index) => {
+                  if (!cell.day || !cell.iso) {
+                    return <div key={`empty-${index}`} className="mx-auto h-9 w-9 sm:h-10 sm:w-10" />;
+                  }
+
+                  const isSelected = !dateFlexible && targetDate === cell.iso;
+                  const isToday = cell.iso === todayIso;
+
+                  return (
+                    <button
+                      key={cell.iso}
+                      type="button"
+                      disabled={cell.isPast}
+                      onClick={() => handleSelectCalendarDate(cell.iso!)}
+                      aria-pressed={isSelected}
+                      aria-label={formatReadableDate(cell.iso)}
+                      className={`mx-auto flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full font-mono-tech text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
+                        cell.isPast
+                          ? 'cursor-not-allowed text-white/18'
+                          : isSelected
+                            ? 'bg-[#FACC15] font-bold text-[#0B0C0E] shadow-md cursor-pointer'
+                            : isToday
+                              ? 'border border-[#22C55E] font-semibold text-[#F4F3EF] hover:bg-white/10 cursor-pointer'
+                              : 'text-white/75 hover:bg-white/10 hover:text-white cursor-pointer'
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/10 pt-4">
+              <span className="font-mono-tech text-xs text-[#F4F3EF]">{dateDisplay}</span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFlexible((prev) => !prev);
+                  if (!dateFlexible) setTargetDate('');
+                }}
+                aria-pressed={dateFlexible}
+                className={`rounded-full border px-3.5 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors cursor-pointer ${
+                  dateFlexible
+                    ? 'border-[#22C55E] bg-[#0D4F2B] text-[#FACC15] font-bold'
+                    : 'border-white/15 bg-white/5 text-white/70 hover:border-white/35 hover:text-white'
+                }`}
+              >
+                Flexible Date
+              </button>
+            </div>
+          </div>
+
+          {/* Right 7 Cols: Contact Method, Purpose, 3-API Location Search, Time for Phone Calls */}
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+            {/* Preferred Contact Method (Email vs Phone Call) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+              <span className="font-mono-tech text-[11px] tracking-widest text-white/60 uppercase">
+                Preferred Contact
+              </span>
+
+              <div
+                role="group"
+                aria-label="Preferred contact method"
+                className="inline-flex rounded-full border border-white/15 bg-[#0B0C0E] p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setReplyMethod('email')}
+                  aria-pressed={replyMethod === 'email'}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors cursor-pointer ${
+                    replyMethod === 'email'
+                      ? 'bg-[#FACC15] text-[#0B0C0E] font-bold'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  <Mail className="h-3 w-3" />
+                  Email
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReplyMethod('phone')}
+                  aria-pressed={replyMethod === 'phone'}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors cursor-pointer ${
+                    replyMethod === 'phone'
+                      ? 'bg-[#0D4F2B] text-[#FACC15] border border-[#22C55E]/40 font-bold'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  <Phone className="h-3 w-3" />
+                  Phone Call
+                </button>
+              </div>
+            </div>
+
+            {/* Name & Email/Phone */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="inq-name" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                  YOUR NAME OR ORG *
+                </label>
+                <input
+                  id="inq-name"
+                  name="name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Promoter, brand, or artist name"
+                  className="w-full rounded-2xl border border-white/15 bg-[#0B0C0E] px-4 py-2.5 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none"
+                />
+              </div>
+
+              {replyMethod === 'phone' ? (
+                <div>
+                  <label htmlFor="inq-phone" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                    PHONE / VIBER / WHATSAPP *
+                  </label>
+                  <input
+                    id="inq-phone"
+                    name="phone"
+                    type="tel"
+                    required
+                    autoComplete="tel"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+63 9XX XXX XXXX"
+                    className="w-full rounded-2xl border border-white/15 bg-[#0B0C0E] px-4 py-2.5 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="inq-email" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                    EMAIL *
+                  </label>
+                  <input
+                    id="inq-email"
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@domain.com"
+                    className="w-full rounded-2xl border border-white/15 bg-[#0B0C0E] px-4 py-2.5 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Purpose Dropdown & City/Venue (3-API Autocomplete for Events) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="inq-purpose" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                  PURPOSE
+                </label>
+                <select
+                  id="inq-purpose"
+                  name="purpose"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as InquiryKind)}
+                  className="hrld-select"
+                >
+                  {INQUIRY_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div ref={locationBoxRef} className="relative">
+                <label htmlFor="inq-loc" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                  {kind === 'event' ? 'CITY & VENUE' : kind === 'collab' ? 'DEMO OR SOCIAL LINK' : 'COMPANY OR PUBLICATION'}
+                </label>
+                <div className="relative">
+                  <input
+                    id="inq-loc"
+                    name="locationOrOrg"
+                    type={kind === 'collab' ? 'url' : 'text'}
+                    value={locationOrOrg}
+                    autoComplete="off"
+                    role={kind === 'event' ? 'combobox' : undefined}
+                    aria-expanded={kind === 'event' ? locationOpen : undefined}
+                    aria-controls={kind === 'event' ? 'inq-location-listbox' : undefined}
+                    aria-autocomplete={kind === 'event' ? 'list' : undefined}
+                    onFocus={() => {
+                      if (kind === 'event') setLocationOpen(true);
+                    }}
+                    onChange={(e) => {
+                      setLocationOrOrg(e.target.value);
+                      if (kind === 'event') setLocationOpen(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (kind !== 'event' || !locationOpen) return;
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setHighlightedIdx((prev) =>
+                          locationResults.length === 0 ? -1 : (prev + 1) % locationResults.length
+                        );
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setHighlightedIdx((prev) =>
+                          locationResults.length === 0
+                            ? -1
+                            : (prev - 1 + locationResults.length) % locationResults.length
+                        );
+                      } else if (e.key === 'Enter' && highlightedIdx >= 0 && locationResults[highlightedIdx]) {
+                        e.preventDefault();
+                        handleSelectLocation(locationResults[highlightedIdx]);
+                      } else if (e.key === 'Escape') {
+                        setLocationOpen(false);
+                      }
+                    }}
+                    placeholder={
+                      kind === 'event'
+                        ? 'Search city or venue...'
+                        : kind === 'collab'
+                          ? 'https://...'
+                          : 'Outlet, brand, or label'
+                    }
+                    className={`w-full rounded-2xl border border-white/15 bg-[#0B0C0E] py-2.5 pl-4 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none ${
+                      kind === 'event' ? 'pr-10' : 'pr-4'
+                    }`}
+                  />
+                  {kind === 'event' && (
+                    <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-white/45">
+                      {locationLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#FACC15]" />
+                      ) : (
+                        <MapPin className="h-4 w-4" />
+                      )}
+                    </span>
+                  )}
+                </div>
+
+                {kind === 'event' && locationOpen && (
+                  <ul
+                    id="inq-location-listbox"
+                    role="listbox"
+                    aria-label="Location suggestions"
+                    className="absolute right-0 left-0 z-30 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-white/15 bg-[#0B0C0E] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.8)]"
+                  >
+                    {locationResults.length === 0 ? (
+                      <li className="px-3 py-2 text-xs text-white/60">
+                        {locationLoading ? 'Searching locations...' : 'No matching places found. Keep typing your venue.'}
+                      </li>
+                    ) : (
+                      locationResults.map((item, idx) => {
+                        const isHighlighted = idx === highlightedIdx;
+                        return (
+                          <li key={item.id} role="option" aria-selected={isHighlighted}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                handleSelectLocation(item);
+                              }}
+                              onMouseEnter={() => setHighlightedIdx(idx)}
+                              className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
+                                isHighlighted
+                                  ? 'bg-[#0D4F2B] text-[#F4F3EF]'
+                                  : 'text-[#F4F3EF] hover:bg-white/6'
+                              }`}
+                            >
+                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FACC15]" />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-semibold">{item.primary}</span>
+                                {item.secondary && (
+                                  <span className="block truncate text-[11px] text-white/55">{item.secondary}</span>
+                                )}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })
+                    )}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            {/* Best Time to Call (Single clean dropdown when Phone Call is chosen) */}
+            {replyMethod === 'phone' && (
+              <div>
+                <label htmlFor="inq-call-window" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                  BEST TIME TO CALL
+                </label>
+                <select
+                  id="inq-call-window"
+                  name="callWindow"
+                  value={callWindow}
+                  onChange={(e) => setCallWindow(e.target.value)}
+                  className="hrld-select"
+                >
+                  <option value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</option>
+                  <option value="Afternoon (1 PM - 5 PM)">Afternoon (1 PM - 5 PM)</option>
+                  <option value="Evening (6 PM - 9 PM)">Evening (6 PM - 9 PM)</option>
+                  <option value="Flexible / Anytime">Flexible / Anytime</option>
+                </select>
+              </div>
+            )}
+
+            {/* Details */}
+            <div>
+              <label htmlFor="inq-msg" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                DETAILS *
+              </label>
+              <textarea
+                id="inq-msg"
+                name="message"
+                required
+                rows={3}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Share set time, project details, licensing scope, or press questions..."
+                className="w-full rounded-2xl border border-white/15 bg-[#0B0C0E] px-4 py-2.5 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none resize-y"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="font-mono-tech text-xs text-white/50">
+                Direct: {MANAGEMENT_EMAIL}
+              </span>
+
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-7 py-3 text-sm font-bold text-[#0B0C0E] transition-transform duration-200 hover:scale-[1.03] cursor-pointer"
+              >
+                <Send className="h-4 w-4" />
+                <span>Send Inquiry</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </dialog>
+  );
+};
