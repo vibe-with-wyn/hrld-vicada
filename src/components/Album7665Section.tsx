@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Play, Pause, SkipBack, SkipForward, Disc3 } from 'lucide-react';
 import { useAudioEngine } from '../context/AudioEngineContext';
 import { AudioReactive3DVinyl } from './AudioReactive3DVinyl';
 
-type ReleaseTab = 'ALBUM' | 'SINGLE';
+export type ReleaseTab = 'ALBUM' | 'SINGLE';
 
 function formatSeconds(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return '0:00';
@@ -12,7 +13,10 @@ function formatSeconds(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-export const Album7665Section: React.FC = () => {
+export const Album7665Section: React.FC<{
+  releaseTab: ReleaseTab;
+  onChangeReleaseTab: (tab: ReleaseTab) => void;
+}> = ({ releaseTab, onChangeReleaseTab }) => {
   const {
     tracks,
     currentTrack,
@@ -27,7 +31,7 @@ export const Album7665Section: React.FC = () => {
     readFrequencyData,
   } = useAudioEngine();
 
-  const [releaseTab, setReleaseTab] = useState<ReleaseTab>('ALBUM');
+  const reduceMotion = Boolean(useReducedMotion());
   const visibleTracks = tracks.filter((track) => track.releaseType === releaseTab);
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -46,7 +50,7 @@ export const Album7665Section: React.FC = () => {
               <button
                 key={tab}
                 type="button"
-                onClick={() => setReleaseTab(tab)}
+                onClick={() => onChangeReleaseTab(tab)}
                 className={`rounded-full px-5 py-2 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
                   releaseTab === tab
                     ? 'bg-[#FACC15] text-[#0B0C0E] font-bold'
@@ -156,80 +160,91 @@ export const Album7665Section: React.FC = () => {
 
           {/* Right 7 Cols: Clean Tonal Tracklist (Google One tonal surface clarity + Hip-Hop attitude) */}
           <div className="lg:col-span-7 flex flex-col justify-between">
-            {visibleTracks.length > 0 ? (
-              <ul className="space-y-2.5" aria-label={`${releaseTab} tracklist`}>
-                {visibleTracks.map((track) => {
-                  const active = track.id === currentTrack.id;
-                  return (
-                    <li key={track.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (active) {
-                            togglePlay();
-                          } else {
-                            playTrack(track);
-                          }
-                        }}
-                        className={`group w-full flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-6 py-4 text-left transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#0D4F2B] border border-[#FACC15]/60 text-[#F4F3EF]'
-                            : 'bg-[#15191F]/85 border border-white/8 text-white/85 hover:bg-[#1B2129] hover:border-white/20'
-                        }`}
-                      >
-                        <div className="flex items-center gap-4 min-w-0">
-                          <span
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-mono-tech text-xs font-bold transition-colors ${
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={releaseTab}
+                initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full"
+              >
+                {visibleTracks.length > 0 ? (
+                  <ul className="space-y-2.5" aria-label={`${releaseTab} tracklist`}>
+                    {visibleTracks.map((track) => {
+                      const active = track.id === currentTrack.id;
+                      return (
+                        <li key={track.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (active) {
+                                togglePlay();
+                              } else {
+                                playTrack(track);
+                              }
+                            }}
+                            className={`group w-full flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-6 py-4 text-left transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#FACC15] text-[#0B0C0E]'
-                                : 'bg-white/6 text-white/70 group-hover:bg-[#22C55E] group-hover:text-[#0B0C0E]'
+                                ? 'bg-[#0D4F2B] border border-[#FACC15]/60 text-[#F4F3EF]'
+                                : 'bg-[#15191F]/85 border border-white/8 text-white/85 hover:bg-[#1B2129] hover:border-white/20'
                             }`}
                           >
-                            {active && isPlaying ? <Pause className="h-4 w-4 fill-current" /> : track.number}
-                          </span>
+                            <div className="flex items-center gap-4 min-w-0">
+                              <span
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-mono-tech text-xs font-bold transition-colors ${
+                                  active
+                                    ? 'bg-[#FACC15] text-[#0B0C0E]'
+                                    : 'bg-white/6 text-white/70 group-hover:bg-[#22C55E] group-hover:text-[#0B0C0E]'
+                                }`}
+                              >
+                                {active && isPlaying ? <Pause className="h-4 w-4 fill-current" /> : track.number}
+                              </span>
 
-                          <div className="min-w-0">
-                            <p
-                              className={`font-display text-lg sm:text-xl font-bold truncate ${
-                                active ? 'text-[#FACC15]' : 'text-[#F4F3EF]'
-                              }`}
-                            >
-                              {track.title}
-                            </p>
-                            <p className="text-xs text-white/55 truncate">{track.vibe}</p>
-                          </div>
-                        </div>
+                              <div className="min-w-0">
+                                <p
+                                  className={`font-display text-lg sm:text-xl font-bold truncate ${
+                                    active ? 'text-[#FACC15]' : 'text-[#F4F3EF]'
+                                  }`}
+                                >
+                                  {track.title}
+                                </p>
+                                <p className="text-xs text-white/55 truncate">{track.vibe}</p>
+                              </div>
+                            </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono-tech text-[11px] text-white/55">
-                            {track.bpm}
-                          </span>
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#15191F]/85 p-8 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#0D4F2B]/70 border border-[#22C55E]/30 text-[#FACC15]">
-                  <Disc3 className="h-6 w-6" />
-                </span>
-                <h3 className="mt-5 font-poster text-3xl sm:text-4xl tracking-wide text-[#F4F3EF]">
-                  SINGLES ON THE WAY
-                </h3>
-                <p className="mt-2 max-w-md text-sm text-white/65 leading-relaxed">
-                  Standalone singles will land right here as they drop. Spin the album cuts while new tracks load into the vault.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setReleaseTab('ALBUM')}
-                  className="mt-6 rounded-full bg-[#FACC15] px-6 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#0B0C0E] hover:brightness-105 transition-all cursor-pointer"
-                >
-                  BACK TO ALBUM
-                </button>
-              </div>
-            )}
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="font-mono-tech text-[11px] text-white/55">
+                                {track.bpm}
+                              </span>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#15191F]/85 p-8 text-center">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#0D4F2B]/70 border border-[#22C55E]/30 text-[#FACC15]">
+                      <Disc3 className="h-6 w-6" />
+                    </span>
+                    <h3 className="mt-5 font-poster text-3xl sm:text-4xl tracking-wide text-[#F4F3EF]">
+                      SINGLES ON THE WAY
+                    </h3>
+                    <p className="mt-2 max-w-md text-sm text-white/65 leading-relaxed">
+                      Standalone singles will land right here as they drop. Spin the album cuts while new tracks load into the vault.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onChangeReleaseTab('ALBUM')}
+                      className="mt-6 rounded-full bg-[#FACC15] px-6 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#0B0C0E] hover:brightness-105 transition-all cursor-pointer"
+                    >
+                      BACK TO ALBUM
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>

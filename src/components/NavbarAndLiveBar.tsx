@@ -1,15 +1,27 @@
 import React, { useEffect, useRef } from 'react';
 import { Play, Pause, SkipForward, Volume2, VolumeX, ArrowUpRight } from 'lucide-react';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import type { ReleaseTab } from './Album7665Section';
 
-const NAV_ITEMS = [
-  { label: 'ALBUM', href: '#album-7665' },
+interface NavItem {
+  label: string;
+  href: string;
+  releaseTab?: ReleaseTab;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'ALBUM', href: '#album-7665', releaseTab: 'ALBUM' },
+  { label: 'SINGLE', href: '#album-7665', releaseTab: 'SINGLE' },
   { label: 'EP', href: '#visual-ep' },
   { label: 'STICKER WALL', href: '#sticker-wall' },
   { label: 'PRESS GALLERY', href: '#gallery' },
 ];
 
-export const NavbarAndLiveBar: React.FC<{ onOpenInquiry: () => void }> = ({ onOpenInquiry }) => {
+export const NavbarAndLiveBar: React.FC<{
+  onOpenInquiry: () => void;
+  onSelectReleaseTab: (tab: ReleaseTab) => void;
+  onNavigateSection?: (href: string) => void;
+}> = ({ onOpenInquiry, onSelectReleaseTab, onNavigateSection }) => {
   const { currentTrack, isPlaying, isMuted, togglePlay, nextTrack, toggleMute, readFrequencyData } =
     useAudioEngine();
 
@@ -50,7 +62,16 @@ export const NavbarAndLiveBar: React.FC<{ onOpenInquiry: () => void }> = ({ onOp
         <div className="mx-auto max-w-7xl flex items-center justify-between gap-3">
           {/* Left: Custom Graffiti Name Tag + The Lot Radio-style Live Player Pill */}
           <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 rounded-full bg-[#0B0C0E]/85 border border-white/12 pl-3 pr-2 py-1.5 backdrop-blur-xl shadow-lg">
-            <a href="#top" className="flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] rounded-full">
+            <a
+              href="#top"
+              onClick={(e) => {
+                if (onNavigateSection) {
+                  e.preventDefault();
+                  onNavigateSection('#top');
+                }
+              }}
+              className="flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] rounded-full"
+            >
               <img
                 src="/Typography%20Art/hrld-gothic-yellow.png"
                 alt="Hrld Vicada"
@@ -82,6 +103,12 @@ export const NavbarAndLiveBar: React.FC<{ onOpenInquiry: () => void }> = ({ onOp
 
             <a
               href="#album-7665"
+              onClick={(e) => {
+                if (onNavigateSection) {
+                  e.preventDefault();
+                  onNavigateSection('#album-7665');
+                }
+              }}
               className="max-w-[120px] sm:max-w-[190px] truncate font-mono-tech text-[11px] tracking-wider text-[#F4F3EF] hover:text-[#FACC15] transition-colors"
             >
               <span className="text-[#22C55E] mr-1.5">●</span>
@@ -114,9 +141,18 @@ export const NavbarAndLiveBar: React.FC<{ onOpenInquiry: () => void }> = ({ onOp
           >
             {NAV_ITEMS.map((item) => (
               <a
-                key={item.href}
+                key={item.label}
                 href={item.href}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide text-white/80 hover:text-[#0B0C0E] hover:bg-[#FACC15] transition-colors"
+                onClick={(e) => {
+                  if (item.releaseTab) {
+                    onSelectReleaseTab(item.releaseTab);
+                  }
+                  if (onNavigateSection) {
+                    e.preventDefault();
+                    onNavigateSection(item.href);
+                  }
+                }}
+                className="rounded-full px-3 lg:px-3.5 py-1.5 text-xs font-medium tracking-wide whitespace-nowrap text-white/80 hover:text-[#0B0C0E] hover:bg-[#FACC15] transition-colors"
               >
                 {item.label}
               </a>

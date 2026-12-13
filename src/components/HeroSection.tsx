@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Pause, ArrowDownRight } from 'lucide-react';
+import { Play, Pause, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { DEFAULT_TRACK, STREAMING_LINKS } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
 
-export const HeroSection: React.FC = () => {
+export const HeroSection: React.FC<{ onOpenStory: () => void }> = ({ onOpenStory }) => {
   const { currentTrack, isPlaying, playTrack, togglePlay } = useAudioEngine();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -96,11 +96,15 @@ export const HeroSection: React.FC = () => {
             </button>
 
             <a
-              href="#visual-ep"
-              className="inline-flex items-center gap-2 rounded-full bg-[#13161A]/90 border border-white/20 px-6 py-3 text-sm font-semibold text-[#F4F3EF] backdrop-blur-md hover:border-[#22C55E] hover:bg-[#0D4F2B]/80 transition-colors"
+              href="#/story"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenStory();
+              }}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#13161A]/90 border border-white/20 px-6 py-3 text-sm font-semibold text-[#F4F3EF] backdrop-blur-md hover:border-[#22C55E] hover:bg-[#0D4F2B]/80 transition-colors"
             >
-              <span>Watch Visual EP</span>
-              <ArrowDownRight className="h-4 w-4 text-[#FACC15]" />
+              <span>How I Became an Artist</span>
+              <ArrowUpRight className="h-4 w-4 text-[#FACC15] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
         </motion.div>

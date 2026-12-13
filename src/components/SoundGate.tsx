@@ -429,6 +429,40 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
     let smoothBodyLeft = vw * 0.18;
     let smoothLean = 0;
 
+    // Trimmed aerosol spray sound effect synced to active spraying frames
+    const sprayAudio = new Audio('/sfx/spraying.mp3');
+    sprayAudio.loop = true;
+    sprayAudio.volume = 0.72;
+    sprayAudio.preload = 'auto';
+    let wasSpraying = false;
+    let wantsSpraySfx = false;
+
+    const tryPlaySpray = () => {
+      sprayAudio.play().catch(() => {});
+    };
+
+    const syncSprayAudio = (active: boolean) => {
+      wantsSpraySfx = active;
+      if (active) {
+        if (sprayAudio.paused) {
+          sprayAudio.currentTime = 0;
+          tryPlaySpray();
+        }
+      } else if (!sprayAudio.paused) {
+        sprayAudio.pause();
+        sprayAudio.currentTime = 0;
+      }
+    };
+
+    const unlockAudio = () => {
+      if (wantsSpraySfx && sprayAudio.paused && !finished) {
+        tryPlaySpray();
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
+
     const tick = (now: number) => {
       if (!tagImg.complete || !bodyImg.complete || !upperImg.complete || !foreImg.complete) {
         rafId = requestAnimationFrame(tick);
@@ -482,6 +516,11 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
         rigStateRef.current.finished = target.mode === 'rest';
         rigStateRef.current.mode = target.mode;
         rigStateRef.current.wristDeg = target.wristDeg;
+
+        if (target.spraying !== wasSpraying) {
+          wasSpraying = target.spraying;
+          syncSprayAudio(target.spraying);
+        }
 
         const emitX =
           use3D && rigStateRef.current.hasProjectedNozzle ? rigStateRef.current.nozzleScreenX : nozzleX;
@@ -630,6 +669,7 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
 
         if (progress >= 1) {
           finished = true;
+          syncSprayAudio(false);
           stampCompletedArtwork();
           return;
         }
@@ -652,6 +692,11 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
 
     return () => {
       cancelAnimationFrame(rafId);
+      syncSprayAudio(false);
+      sprayAudio.src = '';
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('touchstart', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
       window.removeEventListener('resize', onResize);
     };
   }, [isOpen]);
@@ -717,27 +762,23 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
           aria-label="Audio preference gate"
           className="fixed inset-0 z-50 overflow-hidden bg-[#EAE8E1] select-none"
         >
-          {/* 1. Physical Concrete Plaster Wall Base + Warm Cream/Yellow/Emerald Wash */}
+          {/* 1. Baked Concrete Plaster Wall Base (object-bottom keeps ground visible across all viewports) */}
           <img
             src="/Typography%20Art/graffiti-wall-canvas.webp"
             alt=""
             aria-hidden="true"
             draggable={false}
             {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-[1.52] contrast-[0.88] saturate-[0.55] opacity-65"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_35%_42%,rgba(250,204,21,0.34),transparent_46%),radial-gradient(circle_at_68%_55%,rgba(22,163,74,0.26),transparent_50%)]"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom"
           />
 
-          {/* 2. Pre-Painted Full-Wall Graffiti Mural (blended into concrete plaster & clear of ground/center) */}
+          {/* 2. Pre-Painted Full-Wall Graffiti Mural (aligned object-bottom above the ground horizon) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-5 overflow-hidden">
             <img
               src={WALL_MURAL_SRC}
               alt=""
               draggable={false}
-              className="h-full w-full object-cover opacity-88 mix-blend-multiply"
+              className="h-full w-full object-cover object-bottom opacity-88 mix-blend-multiply"
             />
           </div>
 
@@ -754,7 +795,7 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="pointer-events-none absolute inset-0 z-15 h-full w-full object-cover brightness-[1.35] contrast-125 opacity-30 mix-blend-soft-light"
+            className="pointer-events-none absolute inset-0 z-15 h-full w-full object-cover object-bottom brightness-[1.35] contrast-125 opacity-30 mix-blend-soft-light"
           />
 
           {/* 4. Live Aerosol Spray Cone & Floating Mist Particles Canvas */}
@@ -764,24 +805,11 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
             aria-hidden="true"
           />
 
-          {/* 4B. Realistic Textured Concrete Sidewalk / Asphalt Ground Plane */}
+          {/* 4B. Subtle Ambient Floor Shadow (uses the real ground already inside graffiti-wall-canvas.webp, no hard shelf edge) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-22 h-14 sm:h-[68px] overflow-hidden border-t border-[#141512]/70 bg-[#4A4841]"
-          >
-            {/* Real weathered concrete/asphalt floor texture sampled from the bottom of graffiti-wall-canvas */}
-            <img
-              src="/Typography%20Art/graffiti-wall-canvas.webp"
-              alt=""
-              draggable={false}
-              className="h-full w-full object-cover object-bottom brightness-[1.15] contrast-125 saturate-[0.65]"
-            />
-            {/* Curb / wall-to-floor ambient occlusion seam + sidewalk expansion joints */}
-            <div className="absolute top-0 inset-x-0 h-3.5 bg-gradient-to-b from-black/55 via-black/20 to-transparent" />
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent_24%,rgba(0,0,0,0.22)_24.2%,transparent_24.5%,transparent_72%,rgba(0,0,0,0.2)_72.2%,transparent_72.5%)]" />
-            {/* Warm streetlamp pool reflection on the ground */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(250,204,21,0.16),transparent_65%)]" />
-          </div>
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-22 h-16 sm:h-20 bg-gradient-to-t from-[#0B0C0E]/55 via-[#0B0C0E]/18 to-transparent"
+          />
 
           {/* 5 & 6. Real-Time 3D Skeletal Hrld Vicada + 3D Ground Spray Cans (with 2D IK Fallback) */}
           {use3D ? (

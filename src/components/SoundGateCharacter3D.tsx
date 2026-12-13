@@ -99,11 +99,15 @@ function createJerseyTexture(): THREE.CanvasTexture {
   ctx.fillText('10', 16, 260);
   ctx.fillText('10', 496, 260);
 
-  // Back print centered at u=0.5 (x=256)
+  // Back print centered at u=0.5 (x=256) — heavy bold jersey lettering
   ctx.fillStyle = '#111C38';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('HRLD', 256, 198);
-  ctx.font = '900 96px sans-serif';
+  ctx.strokeStyle = '#111C38';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.font = '900 40px "Arial Black", Impact, sans-serif';
+  ctx.strokeText('HRLD', 256, 196);
+  ctx.fillText('HRLD', 256, 196);
+  ctx.font = '900 98px "Arial Black", Impact, sans-serif';
   ctx.fillText('10', 256, 298);
 
   const tex = new THREE.CanvasTexture(c);
@@ -298,9 +302,259 @@ const GroundSprayCanMesh: React.FC<{
   </group>
 );
 
+function createGroundDripsTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  // Deterministic PRNG for organic splatters & drips
+  let seed = 7665;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const palette = ['#FACC15', '#22C55E', '#0D4F2B', '#141518', '#F8F7F2'];
+
+  // Organic paint puddles
+  const puddles: Array<{ x: number; y: number; rx: number; ry: number; rot: number; color: string }> = [
+    { x: 170, y: 295, rx: 52, ry: 30, rot: -0.25, color: '#FACC15' },
+    { x: 285, y: 318, rx: 46, ry: 26, rot: 0.32, color: '#22C55E' },
+    { x: 225, y: 365, rx: 42, ry: 22, rot: -0.1, color: '#141518' },
+    { x: 345, y: 270, rx: 34, ry: 20, rot: 0.5, color: '#FACC15' },
+    { x: 125, y: 245, rx: 30, ry: 18, rot: -0.4, color: '#0D4F2B' },
+    { x: 255, y: 230, rx: 38, ry: 22, rot: 0.15, color: '#F8F7F2' },
+  ];
+
+  for (const p of puddles) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.color === '#141518' ? 0.88 : 0.92;
+    ctx.beginPath();
+    const lobes = 14;
+    for (let i = 0; i <= lobes; i++) {
+      const a = (i / lobes) * Math.PI * 2;
+      const wobble = 0.78 + rand() * 0.42;
+      const px = Math.cos(a) * p.rx * wobble;
+      const py = Math.sin(a) * p.ry * wobble;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle wet-paint sheen highlight
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.ellipse(-p.rx * 0.22, -p.ry * 0.22, p.rx * 0.24, p.ry * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Dripped paint runners / streaks radiating on the concrete
+  for (let i = 0; i < 28; i++) {
+    const cx = 100 + rand() * 312;
+    const cy = 170 + rand() * 230;
+    const len = 18 + rand() * 52;
+    const ang = (rand() - 0.5) * 1.4;
+    const w = 3 + rand() * 6;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.roundRect(0, -w / 2, len, w, w / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(len, 0, w * 0.75, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Fine spray mist & droplet splatters
+  for (let i = 0; i < 95; i++) {
+    const x = 60 + rand() * 392;
+    const y = 90 + rand() * 350;
+    const r = 1.5 + rand() * 6.5;
+    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+    ctx.globalAlpha = 0.45 + rand() * 0.45;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createWideGroundDripsTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 1024, 320);
+
+  let seed = 9001;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const palette = ['#FACC15', '#22C55E', '#0D4F2B', '#F8F7F2', '#141518'];
+
+  // Organic paint puddles & drips spread across the ground in front of the mural
+  const puddles: Array<{ x: number; y: number; rx: number; ry: number; rot: number; color: string }> = [
+    { x: 115, y: 155, rx: 46, ry: 26, rot: -0.2, color: '#FACC15' },
+    { x: 215, y: 185, rx: 38, ry: 22, rot: 0.3, color: '#22C55E' },
+    { x: 335, y: 145, rx: 54, ry: 28, rot: -0.15, color: '#FACC15' },
+    { x: 420, y: 195, rx: 42, ry: 24, rot: 0.4, color: '#0D4F2B' },
+    { x: 525, y: 155, rx: 48, ry: 25, rot: -0.25, color: '#22C55E' },
+    { x: 610, y: 182, rx: 34, ry: 18, rot: 0.2, color: '#F8F7F2' },
+    { x: 715, y: 150, rx: 56, ry: 28, rot: 0.18, color: '#FACC15' },
+    { x: 825, y: 190, rx: 44, ry: 24, rot: -0.35, color: '#22C55E' },
+    { x: 915, y: 160, rx: 40, ry: 22, rot: 0.25, color: '#141518' },
+  ];
+
+  for (const p of puddles) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.color === '#141518' ? 0.88 : 0.92;
+    ctx.beginPath();
+    const lobes = 14;
+    for (let i = 0; i <= lobes; i++) {
+      const a = (i / lobes) * Math.PI * 2;
+      const wobble = 0.76 + rand() * 0.44;
+      const px = Math.cos(a) * p.rx * wobble;
+      const py = Math.sin(a) * p.ry * wobble;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.ellipse(-p.rx * 0.2, -p.ry * 0.2, p.rx * 0.24, p.ry * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Long dripped streaks & runners across the asphalt
+  for (let i = 0; i < 65; i++) {
+    const cx = 40 + rand() * 944;
+    const cy = 65 + rand() * 190;
+    const len = 18 + rand() * 68;
+    const ang = (rand() - 0.5) * 1.1;
+    const w = 3 + rand() * 7;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+    ctx.globalAlpha = 0.86;
+    ctx.beginPath();
+    ctx.roundRect(0, -w / 2, len, w, w / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(len, 0, w * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Fine droplet splatters across the full strip
+  for (let i = 0; i < 220; i++) {
+    const x = 24 + rand() * 976;
+    const y = 32 + rand() * 256;
+    const r = 1.6 + rand() * 6.5;
+    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+    ctx.globalAlpha = 0.48 + rand() * 0.45;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const SprayPaintBagMesh: React.FC<{
+  position: [number, number, number];
+  rotation?: [number, number, number];
+}> = ({ position, rotation = [0, 0, 0] }) => (
+  <group position={position} rotation={rotation}>
+    {/* Heavy canvas base & outer shell (open-top duffel container) */}
+    <mesh position={[0, 0.008, 0]}>
+      <boxGeometry args={[0.25, 0.016, 0.135]} />
+      <meshStandardMaterial color="#101214" roughness={0.88} />
+    </mesh>
+    {/* Back wall */}
+    <mesh position={[0, 0.056, -0.06]}>
+      <boxGeometry args={[0.25, 0.095, 0.015]} />
+      <meshStandardMaterial color="#181A1F" roughness={0.82} />
+    </mesh>
+    {/* Front wall */}
+    <mesh position={[0, 0.05, 0.06]}>
+      <boxGeometry args={[0.25, 0.084, 0.015]} />
+      <meshStandardMaterial color="#181A1F" roughness={0.82} />
+    </mesh>
+    {/* Left & Right end walls */}
+    <mesh position={[-0.118, 0.054, 0]}>
+      <boxGeometry args={[0.015, 0.09, 0.135]} />
+      <meshStandardMaterial color="#14161A" roughness={0.84} />
+    </mesh>
+    <mesh position={[0.118, 0.054, 0]}>
+      <boxGeometry args={[0.015, 0.09, 0.135]} />
+      <meshStandardMaterial color="#14161A" roughness={0.84} />
+    </mesh>
+    {/* Dark inner lining floor */}
+    <mesh position={[0, 0.018, 0]}>
+      <boxGeometry args={[0.224, 0.006, 0.11]} />
+      <meshStandardMaterial color="#070809" roughness={0.95} />
+    </mesh>
+    {/* Emerald front stash pocket + gold zipper trim */}
+    <mesh position={[0, 0.044, 0.071]}>
+      <boxGeometry args={[0.185, 0.056, 0.012]} />
+      <meshStandardMaterial color="#0D4F2B" roughness={0.75} />
+    </mesh>
+    <mesh position={[0, 0.073, 0.073]}>
+      <boxGeometry args={[0.186, 0.007, 0.013]} />
+      <meshStandardMaterial color="#FACC15" roughness={0.35} metalness={0.35} />
+    </mesh>
+    {/* Gold top rim piping */}
+    <mesh position={[0, 0.094, 0.06]}>
+      <boxGeometry args={[0.252, 0.007, 0.016]} />
+      <meshStandardMaterial color="#FACC15" roughness={0.45} />
+    </mesh>
+    <mesh position={[0, 0.104, -0.06]}>
+      <boxGeometry args={[0.252, 0.007, 0.016]} />
+      <meshStandardMaterial color="#FACC15" roughness={0.45} />
+    </mesh>
+    {/* Side carry webbing straps */}
+    <mesh position={[-0.128, 0.072, 0]} rotation={[0, 0, 0.22]}>
+      <boxGeometry args={[0.012, 0.058, 0.03]} />
+      <meshStandardMaterial color="#0B0C0E" roughness={0.7} />
+    </mesh>
+    <mesh position={[0.128, 0.072, 0]} rotation={[0, 0, -0.22]}>
+      <boxGeometry args={[0.012, 0.058, 0.03]} />
+      <meshStandardMaterial color="#0B0C0E" roughness={0.7} />
+    </mesh>
+  </group>
+);
+
 const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigState> }> = ({ rigRef }) => {
   const rootRef = useRef<THREE.Group | null>(null);
   const groundPropsRef = useRef<THREE.Group | null>(null);
+  const groundSprayDripsRef = useRef<THREE.Group | null>(null);
   const pelvisRef = useRef<THREE.Group | null>(null);
   const spineRef = useRef<THREE.Group | null>(null);
   const headRef = useRef<THREE.Group | null>(null);
@@ -345,6 +599,8 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
     () => createCanLabelTexture('#111827', '#38BDF8', '#0B0C0E', '9000'),
     []
   );
+  const groundDripsTex = useMemo(createGroundDripsTexture, []);
+  const wideGroundDripsTex = useMemo(createWideGroundDripsTexture, []);
 
   // Even vertical sampling ensures jersey UVs map smoothly from hem to collar
   const torsoGeo = useMemo(() => {
@@ -527,6 +783,8 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
       groundYellowTex.dispose();
       groundGreenTex.dispose();
       groundObsidianTex.dispose();
+      groundDripsTex.dispose();
+      wideGroundDripsTex.dispose();
     };
   }, [
     torsoGeo,
@@ -539,6 +797,8 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
     groundYellowTex,
     groundGreenTex,
     groundObsidianTex,
+    groundDripsTex,
+    wideGroundDripsTex,
   ]);
 
   const math = useMemo(
@@ -617,6 +877,13 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
       groundPropsRef.current.scale.setScalar(charScale * 0.92);
     }
 
+    // Static ground paint drips spanning across the sidewalk in front of the mural
+    if (groundSprayDripsRef.current) {
+      const wallZoneScreenX = size.width < 640 ? size.width * 0.56 : size.width * 0.58;
+      groundSprayDripsRef.current.position.set(screenToWorldX(wallZoneScreenX), floorWorldY + 0.008, 0.06);
+      groundSprayDripsRef.current.scale.setScalar(charScale * 0.95);
+    }
+
     const tgtWorldX = screenToWorldX(rig.targetScreenX);
     const tgtWorldY = screenToWorldY(rig.targetScreenY);
     const tgtWorldZ = -Math.max(0.06, charScale * 0.16);
@@ -636,8 +903,7 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
     const liftR = Math.max(0, -Math.sin(math.walkPhase)) * 0.025 * speedNorm;
 
     if (pelvisRef.current) {
-      const idleBob = rig.finished ? Math.sin(performance.now() * 0.0022) * 0.004 : 0;
-      pelvisRef.current.position.set(0, dynamicHipY + (liftL + liftR) * 0.25 + idleBob, 0);
+      pelvisRef.current.position.set(0, dynamicHipY + (liftL + liftR) * 0.25, 0);
       pelvisRef.current.rotation.z = stride * 0.08;
 
       const reachTurnOffset = Math.max(-0.2, Math.min(0.24, -(tgtWorldX - math.smoothBodyX) * 0.28));
@@ -662,7 +928,11 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
     if (spineRef.current) {
       const desiredLean = rig.finished ? 0.03 : 0.1 + math.smoothCrouch * 0.32;
       math.smoothLean += (desiredLean - math.smoothLean) * Math.min(1, dt * 6);
-      spineRef.current.rotation.x = math.smoothLean;
+      // Breathing moves only the upper body so the legs/shoes stay planted on the ground
+      const breath = rig.finished ? Math.sin(performance.now() * 0.0022) : 0;
+      spineRef.current.position.y = 0.025 + breath * 0.003;
+      spineRef.current.scale.set(1 + breath * 0.01, 1 + breath * 0.006, 1 + breath * 0.015);
+      spineRef.current.rotation.x = math.smoothLean + breath * 0.014;
       spineRef.current.rotation.y = rig.finished ? -0.08 : 0.12;
     }
 
@@ -792,43 +1062,74 @@ const Hrld3DPersonaRig: React.FC<{ rigRef: React.MutableRefObject<CharacterRigSt
       <hemisphereLight args={['#FDE68A', '#2B3036', 0.65]} />
       <pointLight ref={sprayLightRef} distance={1.8} decay={2} intensity={0} color="#FACC15" />
 
-      {/* Real 3D Ground Spray Paint Cans & Loose Nozzles resting flush on asphalt */}
+      {/* Real 3D Spray Paint Gear Bag, Cans, Loose Nozzles & Dripped Ground Paint */}
       <group ref={groundPropsRef}>
-        <GroundSprayCanMesh
-          texture={groundYellowTex}
-          hasCapOn
-          capColor="#FACC15"
-          position={[-0.072, 0, -0.025]}
-          rotation={[0, 0.35, 0]}
-        />
-        <GroundSprayCanMesh
-          texture={groundGreenTex}
-          nozzleColor="#F4F3EF"
-          position={[0.002, 0, -0.04]}
-          rotation={[0, -0.2, 0]}
-        />
-        <GroundSprayCanMesh
-          texture={groundObsidianTex}
-          hasCapOn
-          capColor="#141518"
-          position={[0.075, 0, -0.015]}
-          rotation={[0, -0.55, 0]}
-        />
-        {/* Lying-flat rolled spray can sitting flush on asphalt (r = 0.032) */}
+        {/* Dripped colored paint puddles & splatters on the asphalt around the bag */}
+        <mesh position={[0.01, -0.005, 0.045]} rotation={[-Math.PI / 2, 0, 0.12]}>
+          <planeGeometry args={[0.58, 0.42]} />
+          <meshStandardMaterial
+            map={groundDripsTex}
+            transparent
+            depthWrite={false}
+            roughness={0.22}
+            metalness={0.08}
+          />
+        </mesh>
+
+        {/* Open-top spray paint duffel bag container holding the upright cans */}
+        <group position={[0, 0, -0.025]} rotation={[0, 0.12, 0]}>
+          <SprayPaintBagMesh position={[0, 0, 0]} />
+          <GroundSprayCanMesh
+            texture={groundYellowTex}
+            hasCapOn
+            capColor="#FACC15"
+            position={[-0.072, 0.018, 0]}
+            rotation={[0, 0.35, 0]}
+          />
+          <GroundSprayCanMesh
+            texture={groundGreenTex}
+            nozzleColor="#F4F3EF"
+            position={[0.0, 0.018, -0.005]}
+            rotation={[0, -0.2, 0]}
+          />
+          <GroundSprayCanMesh
+            texture={groundObsidianTex}
+            hasCapOn
+            capColor="#141518"
+            position={[0.072, 0.018, 0.005]}
+            rotation={[0, -0.55, 0]}
+          />
+        </group>
+
+        {/* Lying-flat rolled spray can spilled in front of the bag (r = 0.032) */}
         <GroundSprayCanMesh
           texture={groundObsidianTex}
           nozzleColor="#FACC15"
-          position={[-0.015, 0.032, 0.058]}
+          position={[-0.02, 0.032, 0.085]}
           rotation={[Math.PI / 2, 0.25, -0.9]}
         />
         {/* 2 Small loose colorful nozzle caps on the sidewalk */}
-        <mesh position={[0.095, 0.008, 0.055]}>
+        <mesh position={[0.105, 0.008, 0.078]}>
           <cylinderGeometry args={[0.01, 0.011, 0.016, 12]} />
           <meshStandardMaterial color="#FACC15" roughness={0.4} />
         </mesh>
-        <mesh position={[-0.095, 0.008, 0.042]}>
+        <mesh position={[-0.105, 0.008, 0.068]}>
           <cylinderGeometry args={[0.01, 0.011, 0.016, 12]} />
           <meshStandardMaterial color="#22C55E" roughness={0.4} />
+        </mesh>
+      </group>
+
+      {/* Static dripped paint splatters spread across the ground in front of the wall */}
+      <group ref={groundSprayDripsRef}>
+        <mesh position={[0, -0.005, 0.06]} rotation={[-Math.PI / 2, 0, -0.04]}>
+          <planeGeometry args={[1.95, 0.52]} />
+          <meshStandardMaterial
+            map={wideGroundDripsTex}
+            transparent
+            depthWrite={false}
+            roughness={0.22}
+            metalness={0.08}
+          />
         </mesh>
       </group>
 

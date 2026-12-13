@@ -7,7 +7,8 @@ const BOOKING_EMAIL = 'haroldvicada72@gmail.com';
 export const BookingFooter: React.FC<{
   onOpenInquiry: () => void;
   onScrollToTop: () => void;
-}> = ({ onOpenInquiry, onScrollToTop }) => {
+  onNavigateSection?: (href: string) => void;
+}> = ({ onOpenInquiry, onScrollToTop, onNavigateSection }) => {
   const [copied, setCopied] = useState(false);
   const [showTopBtn, setShowTopBtn] = useState(false);
 
@@ -84,6 +85,12 @@ export const BookingFooter: React.FC<{
                 <a
                   key={platform.label}
                   href={platform.href}
+                  onClick={(e) => {
+                    if (onNavigateSection) {
+                      e.preventDefault();
+                      onNavigateSection(platform.href);
+                    }
+                  }}
                   className="inline-flex items-center gap-1 font-mono-tech text-xs tracking-wider text-white/70 hover:text-[#FACC15] transition-colors"
                 >
                   <span>{platform.label}</span>
