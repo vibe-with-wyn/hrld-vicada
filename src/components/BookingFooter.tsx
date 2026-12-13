@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, Check, ArrowUpRight, ArrowUp } from 'lucide-react';
 import { STREAMING_LINKS } from '../data/artistData';
+import { ScrollMorphBlock } from './ScrollMorphStage';
 
 const BOOKING_EMAIL = 'haroldvicada72@gmail.com';
 
@@ -28,7 +29,8 @@ export const BookingFooter: React.FC<{
   return (
     <>
       <footer id="booking" className="relative pt-20 pb-14 px-4 sm:px-8 bg-[#08090B] border-t border-white/10">
-        <div className="mx-auto max-w-7xl">
+        <ScrollMorphBlock variant="footer" className="py-1">
+          <div className="mx-auto max-w-7xl">
           {/* Main Booking & Inquiries CTA Banner */}
           <div className="rounded-[32px] border border-[#22C55E]/30 bg-gradient-to-br from-[#0D4F2B] via-[#09381E] to-[#0B0C0E] p-7 sm:p-12 lg:p-14 shadow-2xl">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
@@ -100,6 +102,7 @@ export const BookingFooter: React.FC<{
             </nav>
           </div>
         </div>
+        </ScrollMorphBlock>
       </footer>
 
       {/* Fixed Bottom-Right Edge Back to Top Pill */}

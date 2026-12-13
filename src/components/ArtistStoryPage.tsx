@@ -3,6 +3,7 @@ import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { ArrowLeft, Play, Pause, Disc3 } from 'lucide-react';
 import { ALL_TRACKS } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { ScrollMorphBlock } from './ScrollMorphStage';
 
 interface StoryChapter {
   title: string;
@@ -226,16 +227,15 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
             const isChapterPlaying = Boolean(linkedTrack && isPlaying && currentTrack.id === linkedTrack.id);
 
             return (
-              <motion.article
+              <ScrollMorphBlock
                 key={chapter.title}
-                initial={reduceMotion ? false : { opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.6, delay: idx === 0 ? 0 : 0.05, ease: EASE_CURVE }}
-                className={`group grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-[28px] border bg-gradient-to-br from-[#0D4F2B]/30 via-[#111519] to-[#0B0C0E] p-5 sm:p-8 transition-colors duration-300 ${
-                  isChapterPlaying ? 'border-[#FACC15]/55' : 'border-white/12 hover:border-white/25'
-                }`}
+                variant={idx % 2 === 0 ? 'deck' : 'bento'}
               >
+                <article
+                  className={`group grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-[28px] border bg-gradient-to-br from-[#0D4F2B]/30 via-[#111519] to-[#0B0C0E] p-5 sm:p-8 transition-colors duration-300 ${
+                    isChapterPlaying ? 'border-[#FACC15]/55' : 'border-white/12 hover:border-white/25'
+                  }`}
+                >
                 <div className="lg:col-span-5 overflow-hidden rounded-2xl border border-white/10 bg-[#0B0C0E] aspect-[16/11]">
                   <img
                     src={chapter.image}
@@ -283,7 +283,8 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
                     </div>
                   )}
                 </div>
-              </motion.article>
+                </article>
+              </ScrollMorphBlock>
             );
           })}
         </div>
@@ -291,6 +292,7 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
 
       {/* Craft Pillars */}
       <section aria-label="Artistic craft" className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 mt-20">
+        <ScrollMorphBlock variant="cinema">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {CRAFT_PILLARS.map((pillar, idx) => (
             <motion.div
@@ -311,6 +313,7 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
             </motion.div>
           ))}
         </div>
+        </ScrollMorphBlock>
       </section>
     </main>
   );

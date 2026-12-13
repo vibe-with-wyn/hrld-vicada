@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Maximize2 } from 'lucide-react';
 import { ARTIST_GALLERY, PhotoItem } from '../data/artistData';
+import { ScrollMorphBlock } from './ScrollMorphStage';
 
 const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => void }> = ({
   item,
@@ -94,22 +95,24 @@ export const ArtistGalleryBento: React.FC = () => {
 
   return (
     <section id="gallery" className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[#0B0C0E]">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
-            PRESS &amp; STREET FRAMES
-          </h2>
-          <p className="max-w-md text-sm sm:text-base text-white/70">
-            Late-night flash portraits and CDO studio sessions. Tap any frame to inspect full size.
-          </p>
-        </div>
+      <ScrollMorphBlock variant="bento" className="py-2">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
+              PRESS &amp; STREET FRAMES
+            </h2>
+            <p className="max-w-md text-sm sm:text-base text-white/70">
+              Late-night flash portraits and CDO studio sessions. Tap any frame to inspect full size.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-4 sm:gap-5">
-          {ARTIST_GALLERY.map((photo) => (
-            <TiltPhotoCard key={photo.id} item={photo} onSelect={openPhoto} />
-          ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-4 sm:gap-5">
+            {ARTIST_GALLERY.map((photo) => (
+              <TiltPhotoCard key={photo.id} item={photo} onSelect={openPhoto} />
+            ))}
+          </div>
         </div>
-      </div>
+      </ScrollMorphBlock>
 
       {/* Native Lightbox Dialog */}
       <dialog

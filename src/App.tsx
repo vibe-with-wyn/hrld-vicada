@@ -14,6 +14,10 @@ import { ArtistStoryPage } from './components/ArtistStoryPage';
 import { BookingFooter } from './components/BookingFooter';
 import { InquiryModal } from './components/InquiryModal';
 import { SprayCursorFX } from './components/SprayCursorFX';
+import {
+  ScrollMorphBlock,
+  ScrollMorphProvider,
+} from './components/ScrollMorphStage';
 
 type PageRoute = 'home' | 'story';
 
@@ -123,46 +127,59 @@ export const App: React.FC = () => {
       <SoundGate isOpen={gateOpen} onEnter={() => setGateOpen(false)} />
       <InquiryModal isOpen={inquiryOpen} onClose={() => setInquiryOpen(false)} />
 
-      <div className="min-h-svh bg-[#0B0C0E] text-[#F4F3EF]">
-        <NavbarAndLiveBar
-          onOpenInquiry={() => setInquiryOpen(true)}
-          onSelectReleaseTab={setReleaseTab}
-          onNavigateSection={(href) => navigateHome(href)}
-        />
-        <AnimatePresence mode="wait" onExitComplete={handleRouteExitComplete}>
-          {page === 'story' ? (
-            <motion.div
-              key="story-view"
-              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
-              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <ArtistStoryPage onBackHome={(targetHash) => navigateHome(targetHash)} />
-            </motion.div>
-          ) : (
-            <motion.main
-              key="home-view"
-              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
-              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <HeroSection onOpenStory={openStoryPage} />
-              <Album7665Section releaseTab={releaseTab} onChangeReleaseTab={setReleaseTab} />
-              <ReleaseMarquee />
-              <VisualEpCinema />
-              <LotRadioStickerWall />
-              <ArtistGalleryBento />
-            </motion.main>
-          )}
-        </AnimatePresence>
-        <BookingFooter
-          onOpenInquiry={() => setInquiryOpen(true)}
-          onScrollToTop={() => scrollToTop(false)}
-          onNavigateSection={(href) => navigateHome(href)}
-        />
-      </div>
+      <ScrollMorphProvider>
+        <div className="min-h-svh bg-[#0B0C0E] text-[#F4F3EF]">
+          <NavbarAndLiveBar
+            onOpenInquiry={() => setInquiryOpen(true)}
+            onSelectReleaseTab={setReleaseTab}
+            onNavigateSection={(href) => navigateHome(href)}
+          />
+          <AnimatePresence mode="wait" onExitComplete={handleRouteExitComplete}>
+            {page === 'story' ? (
+              <motion.div
+                key="story-view"
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <ArtistStoryPage onBackHome={(targetHash) => navigateHome(targetHash)} />
+              </motion.div>
+            ) : (
+              <motion.main
+                key="home-view"
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <HeroSection onOpenStory={openStoryPage} />
+
+                <ScrollMorphBlock variant="deck">
+                  <Album7665Section releaseTab={releaseTab} onChangeReleaseTab={setReleaseTab} />
+                </ScrollMorphBlock>
+
+                <ScrollMorphBlock variant="ribbon">
+                  <ReleaseMarquee />
+                </ScrollMorphBlock>
+
+                <VisualEpCinema />
+
+                <ScrollMorphBlock variant="wall" disableVelocityWarp>
+                  <LotRadioStickerWall />
+                </ScrollMorphBlock>
+
+                <ArtistGalleryBento />
+              </motion.main>
+            )}
+          </AnimatePresence>
+          <BookingFooter
+            onOpenInquiry={() => setInquiryOpen(true)}
+            onScrollToTop={() => scrollToTop(false)}
+            onNavigateSection={(href) => navigateHome(href)}
+          />
+        </div>
+      </ScrollMorphProvider>
     </AudioEngineProvider>
   );
 };

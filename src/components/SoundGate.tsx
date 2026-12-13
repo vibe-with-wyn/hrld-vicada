@@ -84,8 +84,11 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
   const upperArmRef = useRef<HTMLDivElement | null>(null);
   const forearmRef = useRef<HTMLDivElement | null>(null);
 
+  const [hasStarted, setHasStarted] = useState(false);
   const [paintingDone, setPaintingDone] = useState(false);
+  const [sfxBlocked, setSfxBlocked] = useState(false);
   const [btnLayout, setBtnLayout] = useState<{ top: number }>({ top: 520 });
+  const startTriggerRef = useRef<(() => void) | null>(null);
   const skipTriggerRef = useRef<(() => void) | null>(null);
 
   const handleChoice = useCallback(
@@ -100,7 +103,9 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
 
   useEffect(() => {
     if (!isOpen) return;
+    setHasStarted(false);
     setPaintingDone(false);
+    setSfxBlocked(false);
 
     const paintCanvas = paintCanvasRef.current;
     const fxCanvas = fxCanvasRef.current;
@@ -290,7 +295,89 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
       ctx.fill();
     };
 
+    let rafId = 0;
+    let startTime = 0;
+    let startedLocal = false;
+    let finished = false;
+
+    // Trimmed aerosol spray sound effect synced to active spraying frames
+    const sprayAudio = new Audio('/sfx/spraying.mp3');
+    sprayAudio.loop = true;
+    sprayAudio.volume = 0.9;
+    sprayAudio.preload = 'auto';
+    let wasSpraying = false;
+    let wantsSpraySfx = false;
+    let audioUnlocked = false;
+
+    const tryPlaySpray = (mutedPrime = false) => {
+      sprayAudio.muted = mutedPrime;
+      sprayAudio
+        .play()
+        .then(() => {
+          audioUnlocked = true;
+          if (!mutedPrime) setSfxBlocked(false);
+          if (finished || !wantsSpraySfx) {
+            sprayAudio.pause();
+            if (sprayAudio.currentTime > 0) sprayAudio.currentTime = 0;
+            sprayAudio.muted = false;
+          } else if (sprayAudio.muted) {
+            sprayAudio.muted = false;
+          }
+        })
+        .catch((err: unknown) => {
+          sprayAudio.muted = false;
+          const name = (err as { name?: string } | null)?.name;
+          if (!mutedPrime && name === 'NotAllowedError' && !finished) {
+            setSfxBlocked(true);
+          }
+        });
+    };
+
+    const syncSprayAudio = (active: boolean) => {
+      wantsSpraySfx = active;
+      if (active) {
+        if (sprayAudio.paused) {
+          if (sprayAudio.currentTime > 0) sprayAudio.currentTime = 0;
+          tryPlaySpray(false);
+        } else if (sprayAudio.muted) {
+          sprayAudio.muted = false;
+        }
+      } else if (!sprayAudio.paused) {
+        sprayAudio.pause();
+        if (sprayAudio.currentTime > 0) sprayAudio.currentTime = 0;
+      }
+    };
+
+    const poseReadyStance = () => {
+      const L = getLayout();
+      const readyBodyLeft = Math.max(24, L.tagX - L.bodyW * 0.85);
+      const readyTargetX = readyBodyLeft + L.bodyW * 1.25;
+      const readyTargetY = vh - L.bodyH * 0.44;
+      updateRigPose(L, readyBodyLeft, -1.2, readyTargetX, readyTargetY, 6);
+
+      rigStateRef.current.vw = vw;
+      rigStateRef.current.vh = vh;
+      rigStateRef.current.bodyLeftPx = readyBodyLeft;
+      rigStateRef.current.bodyWPx = L.bodyW;
+      rigStateRef.current.bodyHPx = L.bodyH;
+      rigStateRef.current.targetScreenX = readyTargetX;
+      rigStateRef.current.targetScreenY = readyTargetY;
+      rigStateRef.current.spraying = false;
+      rigStateRef.current.finished = false;
+      rigStateRef.current.mode = 'rest';
+      rigStateRef.current.wristDeg = 6;
+    };
+
     const stampCompletedArtwork = () => {
+      startedLocal = true;
+      setHasStarted(true);
+      finished = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      syncSprayAudio(false);
+
       const L = getLayout();
 
       bCtx.clearRect(0, 0, vw, vh);
@@ -355,9 +442,6 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
 
     const particles: MistParticle[] = [];
     const drips: PaintDrip[] = [];
-    let rafId = 0;
-    let startTime = 0;
-    let finished = false;
 
     const TOTAL_MS = 5000;
 
@@ -429,39 +513,45 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
     let smoothBodyLeft = vw * 0.18;
     let smoothLean = 0;
 
-    // Trimmed aerosol spray sound effect synced to active spraying frames
-    const sprayAudio = new Audio('/sfx/spraying.mp3');
-    sprayAudio.loop = true;
-    sprayAudio.volume = 0.72;
-    sprayAudio.preload = 'auto';
-    let wasSpraying = false;
-    let wantsSpraySfx = false;
-
-    const tryPlaySpray = () => {
-      sprayAudio.play().catch(() => {});
+    const startSpraying = () => {
+      if (startedLocal || finished) return;
+      startedLocal = true;
+      setHasStarted(true);
+      // Unlock audio synchronously inside the tap/click gesture
+      tryPlaySpray(true);
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
+    startTriggerRef.current = startSpraying;
 
-    const syncSprayAudio = (active: boolean) => {
-      wantsSpraySfx = active;
-      if (active) {
-        if (sprayAudio.paused) {
-          sprayAudio.currentTime = 0;
-          tryPlaySpray();
+    const unlockAudio = (e: Event) => {
+      if (finished) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-skip-gate]')) return;
+
+      if (!startedLocal) {
+        if (e.type === 'keydown') {
+          const key = (e as KeyboardEvent).key;
+          if (key !== 'Enter' && key !== ' ') return;
         }
-      } else if (!sprayAudio.paused) {
-        sprayAudio.pause();
-        sprayAudio.currentTime = 0;
+        startSpraying();
+        return;
       }
-    };
 
-    const unlockAudio = () => {
-      if (wantsSpraySfx && sprayAudio.paused && !finished) {
-        tryPlaySpray();
+      if (wantsSpraySfx) {
+        if (sprayAudio.paused || sprayAudio.muted) {
+          tryPlaySpray(false);
+        }
+      } else if (!audioUnlocked && sprayAudio.paused) {
+        // Prime and unlock the element during early gestures (e.g. shake phase) so later rAF playback isn't blocked
+        tryPlaySpray(true);
       }
     };
-    window.addEventListener('pointerdown', unlockAudio, { passive: true });
-    window.addEventListener('touchstart', unlockAudio, { passive: true });
-    window.addEventListener('keydown', unlockAudio, { passive: true });
+    const unlockEvents = ['pointerdown', 'click', 'touchend', 'keydown'] as const;
+    unlockEvents.forEach((evt) =>
+      window.addEventListener(evt, unlockAudio, { capture: true, passive: true })
+    );
 
     const tick = (now: number) => {
       if (!tagImg.complete || !bodyImg.complete || !upperImg.complete || !foreImg.complete) {
@@ -678,25 +768,38 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
       rafId = requestAnimationFrame(tick);
     };
 
+    poseReadyStance();
+    bodyImg.onload = () => {
+      if (!startedLocal && !finished) poseReadyStance();
+    };
+    upperImg.onload = () => {
+      if (!startedLocal && !finished) poseReadyStance();
+    };
+    foreImg.onload = () => {
+      if (!startedLocal && !finished) poseReadyStance();
+    };
+
     const onResize = () => {
       vw = paintCanvas.width = fxCanvas.width = window.innerWidth;
       vh = paintCanvas.height = fxCanvas.height = window.innerHeight;
       setBtnLayout({ top: getLayout().btnY });
       if (finished) {
         stampCompletedArtwork();
+      } else if (!startedLocal) {
+        poseReadyStance();
       }
     };
     window.addEventListener('resize', onResize);
 
-    rafId = requestAnimationFrame(tick);
-
     return () => {
-      cancelAnimationFrame(rafId);
+      finished = true;
+      startTriggerRef.current = null;
+      if (rafId) cancelAnimationFrame(rafId);
       syncSprayAudio(false);
       sprayAudio.src = '';
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('touchstart', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
+      unlockEvents.forEach((evt) =>
+        window.removeEventListener(evt, unlockAudio, { capture: true })
+      );
       window.removeEventListener('resize', onResize);
     };
   }, [isOpen]);
@@ -820,7 +923,34 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
             fallback2DRig
           )}
 
-          {/* 7. Interactive SOUND ON / NO SOUND Buttons — Appear right after Hrld finishes painting them */}
+          {/* 7. Initial TAP TO SPRAY Prompt (waits for user tap so spray SFX always plays cleanly) */}
+          <AnimatePresence>
+            {!hasStarted && !paintingDone && (
+              <motion.div
+                key="tap-to-spray-prompt"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => startTriggerRef.current?.()}
+                className="absolute inset-0 z-30 flex items-center justify-center px-4 cursor-pointer"
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startTriggerRef.current?.();
+                  }}
+                  className="group inline-flex items-center gap-3 rounded-full bg-[#FACC15] border-2 border-[#0B0C0E] px-8 py-4 font-poster text-xl sm:text-2xl tracking-wider text-[#0B0C0E] shadow-[0_14px_34px_rgba(0,0,0,0.28)] transition-transform duration-200 hover:scale-105 hover:-rotate-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#0D4F2B] cursor-pointer"
+                >
+                  <Volume2 className="h-5 w-5" />
+                  <span>TAP TO SPRAY</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* 7B. Interactive SOUND ON / NO SOUND Buttons — Appear right after Hrld finishes painting them */}
           <AnimatePresence>
             {paintingDone && (
               <motion.div
@@ -856,16 +986,31 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
             )}
           </AnimatePresence>
 
-          {/* 8. Status Indicator & Quick Skip Control while Hrld is actively painting */}
+          {/* 8. Status Indicator & Quick Skip Control */}
           {!paintingDone && (
-            <div className="absolute bottom-6 inset-x-6 z-40 flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0C0E]/85 border border-[#FACC15]/40 px-3.5 py-1.5 font-mono-tech text-[11px] tracking-[0.24em] text-[#FACC15] backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-ping" />
-                HRLD TAGGING WALL...
-              </span>
+            <div className="absolute bottom-6 inset-x-6 z-40 flex items-center justify-between gap-3">
+              {hasStarted ? (
+                sfxBlocked ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] border-2 border-[#0B0C0E] px-4 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-[#0B0C0E] shadow-lg cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    <span>TAP FOR SPRAY SFX</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0C0E]/85 border border-[#FACC15]/40 px-3.5 py-1.5 font-mono-tech text-[11px] tracking-[0.24em] text-[#FACC15] backdrop-blur-md">
+                    <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-ping" />
+                    HRLD TAGGING WALL...
+                  </span>
+                )
+              ) : (
+                <span aria-hidden="true" />
+              )}
 
               <button
                 type="button"
+                data-skip-gate="true"
                 onClick={() => skipTriggerRef.current?.()}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#0B0C0E]/85 border border-white/20 px-3.5 py-1.5 font-mono-tech text-[11px] tracking-widest text-white/85 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer backdrop-blur-md"
               >

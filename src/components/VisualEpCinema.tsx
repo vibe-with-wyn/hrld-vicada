@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Play, X, ArrowUpRight } from 'lucide-react';
 import { EP_AND_REEL_VIDEOS, VideoItem } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { ScrollMorphBlock } from './ScrollMorphStage';
 
 // 3x3 Architectural Matrix slots (Lorenzi Live Sessions style):
 // (col 2, row 0) = "VISUAL" word cell, (col 0, row 2) = "EP & REELS" word cell,
@@ -122,6 +123,7 @@ export const VisualEpCinema: React.FC = () => {
       aria-label="Visual EP and Reels"
       className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[#0B0C0E] text-[#F4F3EF]"
     >
+      <ScrollMorphBlock variant="cinema" className="py-2">
       <div className="mx-auto max-w-7xl">
         {/* Original Section Header Title + Filter Pills */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
@@ -336,6 +338,7 @@ export const VisualEpCinema: React.FC = () => {
           </div>
         </div>
       </div>
+      </ScrollMorphBlock>
 
       {/* Native Top-Layer Cinema Modal (<dialog closedby="any">) */}
       <dialog
