@@ -281,184 +281,197 @@ dialog::backdrop {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     /* 1. Vinyl Studio Deck Unfold — tilted chamfered capsule unfolds flat, recedes upward on exit */
     @keyframes hrld-morph-deck-in {
-      from {
+      0% {
         opacity: 0.25;
         clip-path: inset(1.8% 2.4% 1.8% 2.4% round 48px);
         transform: perspective(1400px) translate3d(0, 72px, -110px) rotateX(9.5deg) rotateZ(-1.4deg) scale3d(0.88, 0.91, 1);
       }
-      to {
+      86%,
+      100% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale3d(1, 1, 1);
       }
     }
 
     @keyframes hrld-morph-deck-out {
-      from {
+      0%,
+      14% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale3d(1, 1, 1);
       }
-      to {
+      100% {
         opacity: 0.22;
         clip-path: inset(1.8% 2.4% 1.8% 2.4% round 48px);
         transform: perspective(1400px) translate3d(0, -60px, -100px) rotateX(-8deg) rotateZ(1.1deg) scale3d(0.89, 0.92, 1);
       }
     }
 
-    /* 3. Kinetic Ribbon Capsule-to-Full-Bleed Band Morph */
+    /* 2. Kinetic Ribbon Capsule-to-Full-Bleed Band Morph */
     @keyframes hrld-morph-ribbon-in {
-      from {
+      0% {
         opacity: 0.35;
         clip-path: inset(4% 16% 4% 16% round 999px);
         transform: perspective(1100px) skewX(-9deg) scale3d(0.88, 0.9, 1);
       }
-      to {
+      82%,
+      100% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1100px) skewX(0deg) scale3d(1, 1, 1);
       }
     }
 
     @keyframes hrld-morph-ribbon-out {
-      from {
+      0%,
+      18% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1100px) skewX(0deg) scale3d(1, 1, 1);
       }
-      to {
+      100% {
         opacity: 0.35;
         clip-path: inset(4% 16% 4% 16% round 999px);
         transform: perspective(1100px) skewX(9deg) scale3d(0.88, 0.9, 1);
       }
     }
 
-    /* 4. Anamorphic 35mm Cinema Lens-Gate Iris Morph */
+    /* 3. Anamorphic 35mm Cinema Lens-Gate Iris Morph */
     @keyframes hrld-morph-cinema-in {
-      from {
+      0% {
         opacity: 0.22;
         clip-path: inset(2.2% 3.2% 2.2% 3.2% round 54px);
         transform: perspective(1400px) translate3d(0, 78px, -135px) rotateX(11deg) scale3d(0.87, 0.9, 1);
       }
-      to {
+      86%,
+      100% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) scale3d(1, 1, 1);
       }
     }
 
     @keyframes hrld-morph-cinema-out {
-      from {
+      0%,
+      14% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) scale3d(1, 1, 1);
       }
-      to {
+      100% {
         opacity: 0.22;
         clip-path: inset(2.2% 3.2% 2.2% 3.2% round 54px);
         transform: perspective(1400px) translate3d(0, -64px, -120px) rotateX(-9deg) scale3d(0.88, 0.91, 1);
       }
     }
 
-    /* 5. Concrete Monolith Slab Morph — pure clip-path aperture so sticky board & sticker drag stay 1:1 */
+    /* 4. Concrete Monolith Slab Morph — pure clip-path aperture so sticky board & sticker drag stay 1:1 */
     @keyframes hrld-morph-wall-in {
-      from {
+      0% {
         clip-path: inset(0% 6% 0% 6% round 56px);
       }
-      to {
-        clip-path: inset(0% 0% 0% 0% round 0px);
+      72%,
+      100% {
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
       }
     }
 
     @keyframes hrld-morph-wall-out {
-      from {
-        clip-path: inset(0% 0% 0% 0% round 0px);
+      0%,
+      28% {
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
       }
-      to {
+      100% {
         clip-path: inset(0% 6% 0% 6% round 56px);
       }
     }
 
-    /* 6. Contact-Sheet Bento Fan Unfold (counter-rotated angle for visual rhythm) */
+    /* 5. Contact-Sheet Bento Fan Unfold (counter-rotated angle for visual rhythm) */
     @keyframes hrld-morph-bento-in {
-      from {
+      0% {
         opacity: 0.25;
         clip-path: inset(1.8% 2.4% 1.8% 2.4% round 48px);
         transform: perspective(1400px) translate3d(0, 70px, -105px) rotateX(9deg) rotateZ(1.3deg) scale3d(0.88, 0.91, 1);
       }
-      to {
+      86%,
+      100% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale3d(1, 1, 1);
       }
     }
 
     @keyframes hrld-morph-bento-out {
-      from {
+      0%,
+      14% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale3d(1, 1, 1);
       }
-      to {
+      100% {
         opacity: 0.24;
         clip-path: inset(1.8% 2.4% 1.8% 2.4% round 48px);
         transform: perspective(1400px) translate3d(0, -56px, -95px) rotateX(-7.5deg) rotateZ(-1deg) scale3d(0.9, 0.92, 1);
       }
     }
 
-    /* 7. Grounded Footer Capsule Dock (entry-only so footer stays anchored at bottom) */
+    /* 6. Grounded Footer Capsule Dock (entry-only so footer stays anchored at bottom) */
     @keyframes hrld-morph-footer-in {
-      from {
+      0% {
         opacity: 0.3;
         clip-path: inset(2% 3% 2% 3% round 44px);
         transform: perspective(1400px) translate3d(0, 52px, -80px) rotateX(8deg) scale3d(0.9, 0.93, 1);
       }
-      to {
+      82%,
+      100% {
         opacity: 1;
-        clip-path: inset(0% 0% 0% 0% round 0px);
+        clip-path: inset(0% 0% 0% 0% round 0.1px);
         transform: perspective(1400px) translate3d(0, 0px, 0px) rotateX(0deg) scale3d(1, 1, 1);
       }
     }
 
+    /* Use explicit non-zero 1s duration + simple `entry, exit` ranges so esbuild CSS minifier
+       never collapses `auto` to `0s` or mangles `entry 0% entry 86%` into invalid `entry entry 86%`. */
     .hrld-morph-deck {
       animation:
-        hrld-morph-deck-in auto linear backwards,
-        hrld-morph-deck-out auto linear forwards;
+        hrld-morph-deck-in 1s linear backwards,
+        hrld-morph-deck-out 1s linear forwards;
       animation-timeline: view(block);
-      animation-range: entry 0% entry 86%, exit 14% exit 100%;
+      animation-range: entry, exit;
     }
     .hrld-morph-ribbon {
       animation:
-        hrld-morph-ribbon-in auto linear backwards,
-        hrld-morph-ribbon-out auto linear forwards;
+        hrld-morph-ribbon-in 1s linear backwards,
+        hrld-morph-ribbon-out 1s linear forwards;
       animation-timeline: view(block);
-      animation-range: entry 0% entry 82%, exit 18% exit 100%;
+      animation-range: entry, exit;
     }
     .hrld-morph-cinema {
       animation:
-        hrld-morph-cinema-in auto linear backwards,
-        hrld-morph-cinema-out auto linear forwards;
+        hrld-morph-cinema-in 1s linear backwards,
+        hrld-morph-cinema-out 1s linear forwards;
       animation-timeline: view(block);
-      animation-range: entry 0% entry 86%, exit 14% exit 100%;
+      animation-range: entry, exit;
     }
     .hrld-morph-wall {
       animation:
-        hrld-morph-wall-in auto linear backwards,
-        hrld-morph-wall-out auto linear forwards;
+        hrld-morph-wall-in 1s linear backwards,
+        hrld-morph-wall-out 1s linear forwards;
       animation-timeline: view(block);
-      animation-range: entry 0% entry 72%, exit 28% exit 100%;
+      animation-range: entry, exit;
     }
     .hrld-morph-bento {
       animation:
-        hrld-morph-bento-in auto linear backwards,
-        hrld-morph-bento-out auto linear forwards;
+        hrld-morph-bento-in 1s linear backwards,
+        hrld-morph-bento-out 1s linear forwards;
       animation-timeline: view(block);
-      animation-range: entry 0% entry 86%, exit 14% exit 100%;
+      animation-range: entry, exit;
     }
     .hrld-morph-footer {
-      animation: hrld-morph-footer-in auto linear both;
+      animation: hrld-morph-footer-in 1s linear both;
       animation-timeline: view(block);
-      animation-range: entry 0% entry 82%;
+      animation-range: entry;
     }
   }
 }
