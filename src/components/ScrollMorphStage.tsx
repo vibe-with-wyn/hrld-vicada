@@ -62,11 +62,10 @@ function applyFallbackViewMorph(block: RegisteredBlock, vh: number): void {
   }
 
   if (variant === 'wall') {
-    const padX = (morphAmount * 5.5).toFixed(2);
-    const rad = (morphAmount * 52).toFixed(1);
-    outerEl.style.clipPath = `inset(0% ${padX}% 0% ${padX}% round ${rad}px)`;
+    // Compositor-only opacity transition keeps sticky board + 24 sticker layers silky-smooth
+    outerEl.style.clipPath = '';
     outerEl.style.transform = '';
-    outerEl.style.opacity = '';
+    outerEl.style.opacity = (1 - morphAmount * 0.25).toFixed(3);
     return;
   }
 

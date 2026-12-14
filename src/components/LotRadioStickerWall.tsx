@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform, useReducedMotion, MotionValue } from 'framer-motion';
+import {
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+  MotionValue,
+} from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import { ALL_TRACKS, LOT_STICKERS, StickerItem } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
@@ -33,12 +40,12 @@ const ScrollSticker: React.FC<ScrollStickerProps> = ({
 }) => {
   const centerOffset = sticker.x + (sticker.width / 1200) * 50;
   const fromLeft = centerOffset < 50;
-  const offscreenX = fromLeft ? '-62vw' : '62vw';
+  const offscreenX = fromLeft ? '-54vw' : '54vw';
 
   const distFromEdge = fromLeft ? centerOffset / 50 : (100 - centerOffset) / 50;
   const rank = distFromEdge * 0.65 + (index / Math.max(1, total - 1)) * 0.35;
-  const enterStart = 0.04 + rank * 0.28;
-  const enterEnd = Math.min(0.66, enterStart + 0.3);
+  const enterStart = 0.02 + rank * 0.32;
+  const enterEnd = Math.min(0.95, enterStart + 0.48);
 
   const slideX = useTransform(
     scrollYProgress,
@@ -48,14 +55,20 @@ const ScrollSticker: React.FC<ScrollStickerProps> = ({
 
   const opacity = useTransform(
     scrollYProgress,
-    [0, enterStart, enterStart + 0.06, 1],
+    [0, enterStart, Math.min(0.95, enterStart + 0.14), 1],
     [0, 0, 1, 1]
   );
 
   const scale = useTransform(
     scrollYProgress,
     [0, enterStart, enterEnd, 1],
-    [0.92, 0.92, 1, 1]
+    [0.84, 0.84, 1, 1]
+  );
+
+  const enterRotate = useTransform(
+    scrollYProgress,
+    [0, enterStart, enterEnd, 1],
+    [fromLeft ? -16 : 16, fromLeft ? -16 : 16, 0, 0]
   );
 
   return (
@@ -68,6 +81,8 @@ const ScrollSticker: React.FC<ScrollStickerProps> = ({
         x: reduceMotion ? '0vw' : slideX,
         opacity: reduceMotion ? 1 : opacity,
         scale: reduceMotion ? 1 : scale,
+        rotate: reduceMotion ? 0 : enterRotate,
+        willChange: reduceMotion ? undefined : 'transform, opacity',
       }}
       className="pointer-events-none absolute"
     >
@@ -81,16 +96,16 @@ const ScrollSticker: React.FC<ScrollStickerProps> = ({
         onDoubleClick={() => onDoubleAction(sticker)}
         initial={{ rotate: sticker.rotate }}
         whileHover={{ scale: 1.07 }}
-        whileTap={{ scale: 1.11, cursor: 'grabbing' }}
+        whileTap={{ scale: 1.11 }}
         title={sticker.trackId ? `${sticker.label}, double-click to spin track` : sticker.label}
-        className="pointer-events-auto w-full cursor-grab touch-none"
+        className="pointer-events-auto w-full cursor-grab active:cursor-grabbing touch-none"
       >
         <img
           src={sticker.src}
           alt={sticker.label}
-          loading="lazy"
+          decoding="async"
           draggable={false}
-          className="w-full h-auto pointer-events-none drop-shadow-[0_6px_12px_rgba(11,12,14,0.22)]"
+          className="w-full h-auto pointer-events-none"
         />
       </motion.div>
     </motion.div>
@@ -109,7 +124,15 @@ export const LotRadioStickerWall: React.FC = () => {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start 0.85', 'end 0.95'],
+    // Slap stickers smoothly across both sides until the center of the board settles into view
+    offset: ['start 0.96', 'center 0.48'],
+  });
+
+  // Spring-damped progress keeps all sticker entrances silky without freezing scroll
+  const smoothScrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 22,
+    restDelta: 0.001,
   });
 
   const [wallKey, setWallKey] = useState(0);
@@ -227,9 +250,9 @@ export const LotRadioStickerWall: React.FC = () => {
     <section
       ref={sectionRef}
       id="sticker-wall"
-      className="relative min-h-[185vh] py-16 sm:py-24 px-4 sm:px-8 bg-[#F3F2EE] text-[#0B0C0E] concrete-grain"
+      className="relative py-16 sm:py-24 px-4 sm:px-8 bg-[#F3F2EE] text-[#0B0C0E] concrete-grain"
     >
-      <div className="sticky top-20 mx-auto max-w-7xl">
+      <div className="mx-auto max-w-7xl">
         {/* Top Bar */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
           <h2 className="font-poster text-4xl sm:text-5xl tracking-wide text-[#0B0C0E]">
@@ -292,7 +315,7 @@ export const LotRadioStickerWall: React.FC = () => {
               sticker={sticker}
               index={index}
               total={LOT_STICKERS.length}
-              scrollYProgress={scrollYProgress}
+              scrollYProgress={smoothScrollProgress}
               containerRef={containerRef}
               zIndex={zMap[sticker.id] ?? sticker.zIndex}
               reduceMotion={reduceMotion}

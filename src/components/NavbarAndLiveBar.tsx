@@ -10,16 +10,15 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'ALBUM', href: '#album-7665', releaseTab: 'ALBUM' },
-  { label: 'SINGLE', href: '#album-7665', releaseTab: 'SINGLE' },
-  { label: 'EP', href: '#visual-ep' },
+  { label: 'RELEASES', href: '#album-7665' },
+  { label: 'LIVE & MVs', href: '#visual-ep' },
   { label: 'STICKER WALL', href: '#sticker-wall' },
   { label: 'GALLERY', href: '#gallery' },
 ];
 
 export const NavbarAndLiveBar: React.FC<{
   onOpenInquiry: () => void;
-  onSelectReleaseTab: (tab: ReleaseTab) => void;
+  onSelectReleaseTab?: (tab: ReleaseTab) => void;
   onNavigateSection?: (href: string) => void;
 }> = ({ onOpenInquiry, onSelectReleaseTab, onNavigateSection }) => {
   const { currentTrack, isPlaying, isMuted, togglePlay, nextTrack, toggleMute, readFrequencyData } =
@@ -144,7 +143,7 @@ export const NavbarAndLiveBar: React.FC<{
                 key={item.label}
                 href={item.href}
                 onClick={(e) => {
-                  if (item.releaseTab) {
+                  if (item.releaseTab && onSelectReleaseTab) {
                     onSelectReleaseTab(item.releaseTab);
                   }
                   if (onNavigateSection) {
@@ -164,7 +163,7 @@ export const NavbarAndLiveBar: React.FC<{
             <button
               type="button"
               onClick={onOpenInquiry}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0D4F2B] border border-[#22C55E]/40 px-4 py-2 text-xs font-semibold tracking-wide text-[#F4F3EF] hover:bg-[#16A34A] hover:text-[#0B0C0E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 text-xs font-bold tracking-wide text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
             >
               <span>Booking &amp; Inquiries</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

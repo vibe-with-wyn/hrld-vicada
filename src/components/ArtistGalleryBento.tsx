@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Maximize2 } from 'lucide-react';
+import { X, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ARTIST_GALLERY, PhotoItem } from '../data/artistData';
 import { ScrollMorphBlock } from './ScrollMorphStage';
+
+// Keep Page 1 sized to the original 14-frame bento showcase
+const PAGE_SIZE = 14;
 
 const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => void }> = ({
   item,
@@ -56,7 +59,23 @@ const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => voi
 
 export const ArtistGalleryBento: React.FC = () => {
   const [activePhoto, setActivePhoto] = useState<PhotoItem | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  const totalPages = Math.max(1, Math.ceil(ARTIST_GALLERY.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pagePhotos = ARTIST_GALLERY.slice(startIdx, startIdx + PAGE_SIZE);
+  const rangeStart = ARTIST_GALLERY.length === 0 ? 0 : startIdx + 1;
+  const rangeEnd = Math.min(startIdx + PAGE_SIZE, ARTIST_GALLERY.length);
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    if (clamped === safePage) return;
+    setCurrentPage(clamped);
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -94,7 +113,7 @@ export const ArtistGalleryBento: React.FC = () => {
   };
 
   return (
-    <section id="gallery" className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[#0B0C0E]">
+    <section ref={sectionRef} id="gallery" className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[#0B0C0E]">
       <ScrollMorphBlock variant="bento" className="py-2">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
@@ -107,10 +126,64 @@ export const ArtistGalleryBento: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-4 sm:gap-5">
-            {ARTIST_GALLERY.map((photo) => (
+            {pagePhotos.map((photo) => (
               <TiltPhotoCard key={photo.id} item={photo} onSelect={openPhoto} />
             ))}
           </div>
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Gallery pagination"
+              className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6"
+            >
+              <span className="font-mono-tech text-xs tracking-wider text-white/55">
+                SHOWING {rangeStart}–{rangeEnd} OF {ARTIST_GALLERY.length} FRAMES
+              </span>
+
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#171B22] border border-white/10 p-1.5">
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(safePage - 1)}
+                  disabled={safePage === 1}
+                  aria-label="Previous gallery page"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                {Array.from({ length: totalPages }, (_, idx) => {
+                  const pageNum = idx + 1;
+                  const active = pageNum === safePage;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => handlePageChange(pageNum)}
+                      aria-label={`Gallery page ${pageNum}`}
+                      aria-current={active ? 'page' : undefined}
+                      className={`h-9 min-w-[36px] rounded-full px-3 font-mono-tech text-xs font-bold tracking-wider transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#FACC15] text-[#0B0C0E]'
+                          : 'text-white/70 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  aria-label="Next gallery page"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </nav>
+          )}
         </div>
       </ScrollMorphBlock>
 

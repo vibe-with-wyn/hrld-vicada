@@ -14,7 +14,8 @@ interface AudioEngineContextValue {
   prevTrack: () => void;
   seek: (time: number) => void;
   toggleMute: () => void;
-  pauseForVideo: () => void;
+  pauseForVideo: () => boolean;
+  resumeFromVideo: () => void;
   /** Reads real-time FFT frequency data (0..255) without triggering React state re-renders */
   readFrequencyData: (target: Uint8Array<ArrayBuffer>) => boolean;
 }
@@ -150,12 +151,21 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setIsMuted(audio.muted);
   }, []);
 
-  const pauseForVideo = useCallback(() => {
+  const pauseForVideo = useCallback((): boolean => {
     const audio = audioRef.current;
     if (audio && !audio.paused) {
       audio.pause();
+      return true;
     }
+    return false;
   }, []);
+
+  const resumeFromVideo = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !audio.paused) return;
+    ensureWebAudioGraph();
+    audio.play().catch(() => setIsPlaying(false));
+  }, [ensureWebAudioGraph]);
 
   const readFrequencyData = useCallback((target: Uint8Array<ArrayBuffer>): boolean => {
     const analyser = analyserRef.current;
@@ -181,6 +191,7 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
         seek,
         toggleMute,
         pauseForVideo,
+        resumeFromVideo,
         readFrequencyData,
       }}
     >

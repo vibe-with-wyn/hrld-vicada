@@ -32,7 +32,7 @@ export const ReleaseMarquee: React.FC = () => {
   return (
     <div
       aria-label="Release highlights ticker"
-      className="relative overflow-hidden border-y border-white/10 bg-[#0B0C0E] py-5 sm:py-6"
+      className="relative overflow-hidden border-y border-white/10 bg-[#0B0C0E] py-4 sm:py-5"
     >
       {/* Subtle emerald studio ambient glow behind the kinetic type */}
       <div

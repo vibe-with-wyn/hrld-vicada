@@ -254,8 +254,19 @@ dialog::backdrop {
   [role="slider"],
   summary,
   label[for],
-  select {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='4' cy='4' r='3.5' fill='%23FACC15' fill-opacity='0.45'/%3E%3Cg transform='translate(3,3) rotate(-32 10 10)'%3E%3Crect x='7' y='0' width='4' height='3.5' rx='0.7' fill='%23FACC15' stroke='%230B0C0E' stroke-width='1.1'/%3E%3Ccircle cx='7.4' cy='1.7' r='0.8' fill='%230B0C0E'/%3E%3Cpath d='M5 6 C5 4.2 7 3.5 9 3.5 C11 3.5 13 4.2 13 6 Z' fill='%23E2E8F0' stroke='%230B0C0E' stroke-width='1.1'/%3E%3Crect x='4.2' y='6' width='9.6' height='15.5' rx='1.5' fill='%23FACC15' stroke='%230B0C0E' stroke-width='1.2'/%3E%3Crect x='4.8' y='9.5' width='8.4' height='7' fill='%230D4F2B'/%3E%3Crect x='6' y='6.8' width='1.4' height='14' fill='%23FFFFFF' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E") 4 4, pointer !important;
+  select,
+  .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='11.9' cy='4.2' r='3.5' fill='%23FACC15' fill-opacity='0.45'/%3E%3Cpath d='M10.4 22.8 L8.1 19.2 C7.3 17.7 7.6 15.9 8.7 15.1 C9.3 14.6 9.9 14.6 10.4 15.0 L10.1 5.0 C10.1 3.7 10.8 2.8 11.9 2.8 C13.0 2.8 13.7 3.7 13.7 5.0 L13.9 11.6 C14.3 10.5 15.2 10.0 16.2 10.1 C17.0 10.2 17.6 10.8 17.8 11.6 C18.3 10.8 19.2 10.6 20.1 10.9 C20.8 11.2 21.2 11.9 21.3 12.8 C21.9 12.2 22.8 12.2 23.4 12.8 C24.0 13.4 24.2 14.2 24.0 15.3 L23.3 18.6 C22.8 20.5 21.9 21.8 21.0 22.8 Z' fill='%23F4F3EF' stroke='%230B0C0E' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M10.4 15.0 Q12.3 15.6 13.1 17.6 M13.9 11.6 Q14.1 14.4 13.8 16.2 M17.8 11.6 Q17.9 14.3 17.6 16.2 M21.3 12.8 Q21.3 14.8 20.9 16.5' stroke='%230B0C0E' stroke-width='1.15' stroke-linecap='round' fill='none'/%3E%3Crect x='10.4' y='22.8' width='10.8' height='4.6' rx='1.4' fill='%23FACC15' stroke='%230B0C0E' stroke-width='1.4'/%3E%3Crect x='11.6' y='24.5' width='8.4' height='1.4' fill='%2316A34A'/%3E%3C/svg%3E") 12 3, pointer !important;
+  }
+
+  .cursor-grab {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M10.2 22.8 L7.5 18.6 L5.6 15.3 C5.0 14.2 5.6 13.1 6.7 13.0 C7.6 12.9 8.5 13.5 9.2 14.6 L10.7 16.8 L9.1 7.6 C8.9 6.3 9.7 5.3 10.9 5.2 C12.0 5.1 12.8 5.9 13.0 7.1 L13.8 13.0 L13.8 4.8 C13.8 3.6 14.6 2.8 15.7 2.8 C16.8 2.8 17.6 3.6 17.6 4.8 L17.6 12.8 L18.6 5.9 C18.8 4.7 19.7 4.0 20.8 4.2 C21.9 4.4 22.5 5.3 22.3 6.5 L20.7 13.6 L22.7 8.9 C23.2 7.8 24.3 7.4 25.3 7.9 C26.2 8.4 26.6 9.5 26.1 10.6 L23.6 17.4 C22.8 19.8 21.8 21.6 21.0 22.8 Z' fill='%23F4F3EF' stroke='%230B0C0E' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M13.8 13.0 Q14.0 14.6 13.9 15.8 M17.6 12.8 Q17.5 14.5 17.3 15.7 M20.7 13.6 Q20.3 15.0 19.9 16.0' stroke='%230B0C0E' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Crect x='10.4' y='22.8' width='10.8' height='4.6' rx='1.4' fill='%23FACC15' stroke='%230B0C0E' stroke-width='1.4'/%3E%3Crect x='11.6' y='24.5' width='8.4' height='1.4' fill='%2316A34A'/%3E%3C/svg%3E") 15 15, grab !important;
+  }
+
+  .cursor-grab:active,
+  .cursor-grabbing,
+  .active\:cursor-grabbing:active {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='15.5' r='10.5' fill='%23FACC15' fill-opacity='0.28'/%3E%3Cpath d='M10.4 22.4 L8.4 18.8 C7.7 17.3 7.9 15.2 9.1 14.0 C9.6 13.5 10.1 13.3 10.7 13.4 C10.8 11.4 11.8 9.8 13.4 9.7 C14.0 9.7 14.5 9.9 14.9 10.3 C15.4 9.4 16.4 8.9 17.4 9.0 C18.1 9.1 18.7 9.5 19.1 10.1 C19.7 9.5 20.6 9.3 21.4 9.6 C22.5 10.0 23.2 11.1 23.2 12.6 L23.2 17.6 C23.2 20.0 22.1 21.4 21.0 22.4 Z' fill='%23F4F3EF' stroke='%230B0C0E' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M10.7 13.4 Q13.0 14.3 13.7 16.5 M14.9 10.3 Q15.0 13.5 14.6 15.8 M19.1 10.1 Q19.1 13.3 18.6 15.6 M12.5 18.4 Q16.0 17.6 19.6 18.4' stroke='%230B0C0E' stroke-width='1.15' stroke-linecap='round' fill='none'/%3E%3Crect x='10.4' y='22.4' width='10.8' height='4.6' rx='1.4' fill='%2316A34A' stroke='%230B0C0E' stroke-width='1.4'/%3E%3Crect x='11.6' y='24.1' width='8.4' height='1.4' fill='%23FACC15'/%3E%3C/svg%3E") 15 15, grabbing !important;
   }
 
   input,
@@ -366,24 +377,24 @@ dialog::backdrop {
       }
     }
 
-    /* 4. Concrete Monolith Slab Morph — pure clip-path aperture so sticky board & sticker drag stay 1:1 */
+    /* 4. Concrete Monolith Slab Morph — compositor-only opacity so sticky wall & 24 SVG stickers scroll butter-smooth */
     @keyframes hrld-morph-wall-in {
       0% {
-        clip-path: inset(0% 6% 0% 6% round 56px);
+        opacity: 0.72;
       }
-      72%,
+      65%,
       100% {
-        clip-path: inset(0% 0% 0% 0% round 0.1px);
+        opacity: 1;
       }
     }
 
     @keyframes hrld-morph-wall-out {
       0%,
-      28% {
-        clip-path: inset(0% 0% 0% 0% round 0.1px);
+      35% {
+        opacity: 1;
       }
       100% {
-        clip-path: inset(0% 6% 0% 6% round 56px);
+        opacity: 0.78;
       }
     }
 

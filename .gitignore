@@ -46,3 +46,20 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Graphify generated knowledge graph
+graphify-out/
+
+# Heavy raw source media (keep web-optimized MVs/clips/ and .webp gallery images)
+/MVs/*.mp4
+/MVs/*.mov
+/MVs/*.mkv
+/MVs/*.avi
+/Artist/17.png
+/Artist/18.png
+/Artist/19.jpg
+/Artist/20.png
+/public/Artist/17.png
+/public/Artist/18.png
+/public/Artist/19.jpg
+/public/Artist/20.png

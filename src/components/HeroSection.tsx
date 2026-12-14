@@ -93,7 +93,7 @@ export const HeroSection: React.FC<{
                   playTrack(currentTrack || DEFAULT_TRACK);
                 }
               }}
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#FACC15] px-6 py-3 text-sm font-bold tracking-wide text-[#0B0C0E] transition-transform duration-200 hover:scale-[1.03] cursor-pointer shadow-lg"
+              className="inline-flex items-center gap-2.5 rounded-full bg-[#0D4F2B] border border-[#22C55E]/40 px-6 py-3 text-sm font-bold tracking-wide text-[#F4F3EF] hover:bg-[#16A34A] hover:text-[#0B0C0E] transition-all duration-200 hover:scale-[1.03] cursor-pointer shadow-lg"
             >
               {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
               <span>{isPlaying ? `Playing ${currentTrack.title}` : `Spin ${currentTrack?.title || DEFAULT_TRACK.title}`}</span>
