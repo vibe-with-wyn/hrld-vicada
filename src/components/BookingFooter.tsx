@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Copy, Check, ArrowUpRight, ArrowUp } from 'lucide-react';
 import { STREAMING_LINKS } from '../data/artistData';
 import { ScrollMorphBlock } from './ScrollMorphStage';
+import { KineticCtaTypography } from './KineticCtaTypography';
 
 const BOOKING_EMAIL = 'haroldvicada72@gmail.com';
 
@@ -28,11 +29,15 @@ export const BookingFooter: React.FC<{
 
   return (
     <>
-      <footer id="booking" className="relative pt-20 pb-14 px-4 sm:px-8 bg-[#08090B] border-t border-white/10">
-        <ScrollMorphBlock variant="footer" className="py-1">
+      <footer
+        id="booking"
+        className="relative overflow-hidden pt-20 pb-14 px-4 sm:px-8 bg-[#08090B] border-t border-white/10"
+      >
+        <KineticCtaTypography />
+        <ScrollMorphBlock variant="footer" className="relative z-10 py-1">
           <div className="mx-auto max-w-7xl">
-          {/* Main Booking & Inquiries CTA Banner */}
-          <div className="rounded-[32px] border border-[#22C55E]/30 bg-gradient-to-br from-[#0D4F2B] via-[#09381E] to-[#0B0C0E] p-7 sm:p-12 lg:p-14 shadow-2xl">
+          {/* Main Booking & Inquiries CTA Banner — unblurred translucent emerald tint keeps dotted kinetic canvas razor-sharp */}
+          <div className="rounded-[32px] border border-[#22C55E]/35 bg-gradient-to-br from-[#0D4F2B]/42 via-[#09381E]/38 to-[#0B0C0E]/55 p-7 sm:p-12 lg:p-14 shadow-2xl">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
               <div className="max-w-2xl">
                 <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.06] text-[#F4F3EF]">
