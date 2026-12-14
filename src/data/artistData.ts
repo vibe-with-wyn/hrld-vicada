@@ -459,8 +459,24 @@ export const ARTIST_GALLERY: PhotoItem[] = [
 ];
 
 export const STREAMING_LINKS = [
-  { label: 'SPOTIFY', split: ['SP', 'OTIFY'], href: '#album-7665' },
-  { label: 'APPLE MUSIC', split: ['APP', 'LE'], href: '#album-7665' },
-  { label: 'YOUTUBE', split: ['YOUT', 'UBE'], href: '#visual-ep' },
-  { label: 'SOUNDCLOUD', split: ['SOUND', 'CLOUD'], href: '#album-7665' },
+  {
+    label: 'SPOTIFY',
+    split: ['SP', 'OTIFY'],
+    href: 'https://open.spotify.com/artist/7xFKpb6C0ucgtBkfyKF4Mj?si=cN3r-_LkRLC3AMFvN56cZQ',
+  },
+  {
+    label: 'APPLE MUSIC',
+    split: ['APP', 'LE'],
+    href: 'https://music.apple.com/us/artist/hrld-vicada/1763224500',
+  },
+  {
+    label: 'YOUTUBE',
+    split: ['YOUT', 'UBE'],
+    href: 'https://www.youtube.com/@HRLDVICADA',
+  },
+  {
+    label: 'SOUNDCLOUD',
+    split: ['SOUND', 'CLOUD'],
+    href: 'https://on.soundcloud.com/fTFnfc6tZuXZeeMUHR',
+  },
 ];

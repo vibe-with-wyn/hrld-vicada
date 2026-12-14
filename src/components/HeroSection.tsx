@@ -118,6 +118,8 @@ export const HeroSection: React.FC<{ onOpenStory: () => void }> = ({ onOpenStory
             <li key={item.label}>
               <a
                 href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="group inline-flex items-baseline gap-2 font-display text-xl sm:text-2xl font-bold tracking-wider text-[#F4F3EF]/90 hover:text-[#FACC15] transition-colors"
               >
                 <span className="inline-flex items-baseline">
@@ -125,7 +127,7 @@ export const HeroSection: React.FC<{ onOpenStory: () => void }> = ({ onOpenStory
                   <span className="inline-block w-4 sm:w-6 transition-[width] duration-300 group-hover:w-0" />
                   <span>{item.split[1]}</span>
                 </span>
-                <ArrowDownRight className="h-3.5 w-3.5 text-[#22C55E] group-hover:text-[#FACC15] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#22C55E] group-hover:text-[#FACC15] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
             </li>
           ))}

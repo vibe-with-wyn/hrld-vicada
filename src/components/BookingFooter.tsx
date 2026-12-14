@@ -83,22 +83,29 @@ export const BookingFooter: React.FC<{
             </div>
 
             <nav aria-label="Streaming platforms" className="flex flex-wrap items-center gap-3 sm:gap-5 pr-0 sm:pr-28">
-              {STREAMING_LINKS.map((platform) => (
-                <a
-                  key={platform.label}
-                  href={platform.href}
-                  onClick={(e) => {
-                    if (onNavigateSection) {
-                      e.preventDefault();
-                      onNavigateSection(platform.href);
+              {STREAMING_LINKS.map((platform) => {
+                const isExternal = platform.href.startsWith('http');
+                return (
+                  <a
+                    key={platform.label}
+                    href={platform.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                    onClick={
+                      !isExternal && onNavigateSection
+                        ? (e) => {
+                            e.preventDefault();
+                            onNavigateSection(platform.href);
+                          }
+                        : undefined
                     }
-                  }}
-                  className="inline-flex items-center gap-1 font-mono-tech text-xs tracking-wider text-white/70 hover:text-[#FACC15] transition-colors"
-                >
-                  <span>{platform.label}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#22C55E]" />
-                </a>
-              ))}
+                    className="inline-flex items-center gap-1 font-mono-tech text-xs tracking-wider text-white/70 hover:text-[#FACC15] transition-colors"
+                  >
+                    <span>{platform.label}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#22C55E]" />
+                  </a>
+                );
+              })}
             </nav>
           </div>
         </div>
