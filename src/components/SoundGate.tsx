@@ -989,21 +989,14 @@ export const SoundGate: React.FC<SoundGateProps> = ({ isOpen, onEnter }) => {
           {/* 8. Status Indicator & Quick Skip Control */}
           {!paintingDone && (
             <div className="absolute bottom-6 inset-x-6 z-40 flex items-center justify-between gap-3">
-              {hasStarted ? (
-                sfxBlocked ? (
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] border-2 border-[#0B0C0E] px-4 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-[#0B0C0E] shadow-lg cursor-pointer"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    <span>TAP FOR SPRAY SFX</span>
-                  </button>
-                ) : (
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0C0E]/85 border border-[#FACC15]/40 px-3.5 py-1.5 font-mono-tech text-[11px] tracking-[0.24em] text-[#FACC15] backdrop-blur-md">
-                    <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-ping" />
-                    HRLD TAGGING WALL...
-                  </span>
-                )
+              {hasStarted && sfxBlocked ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] border-2 border-[#0B0C0E] px-4 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-[#0B0C0E] shadow-lg cursor-pointer"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>TAP FOR SPRAY SFX</span>
+                </button>
               ) : (
                 <span aria-hidden="true" />
               )}

@@ -257,10 +257,25 @@ const VinylScene: React.FC<VinylMeshProps> = ({ isPlaying, readFrequencyData }) 
 
 export const AudioReactive3DVinyl: React.FC<VinylMeshProps> = ({ isPlaying, readFrequencyData }) => {
   const [webglReady, setWebglReady] = useState(false);
+  const [inView, setInView] = useState(true);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setWebglReady(detectWebGLSupport());
   }, []);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setInView(entries[0].isIntersecting);
+      },
+      { rootMargin: '300px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [webglReady]);
 
   const fallback = <Css3DVinylFallback isPlaying={isPlaying} readFrequencyData={readFrequencyData} />;
 
@@ -270,8 +285,9 @@ export const AudioReactive3DVinyl: React.FC<VinylMeshProps> = ({ isPlaying, read
 
   return (
     <WebGLErrorBoundary fallback={fallback}>
-      <div className="relative h-[320px] sm:h-[360px] w-full">
+      <div ref={wrapRef} className="relative h-[320px] sm:h-[360px] w-full">
         <Canvas
+          frameloop={inView ? 'always' : 'demand'}
           camera={{ position: [0, 0.2, 5.2], fov: 42 }}
           dpr={[1, 1.75]}
           gl={{ antialias: true, alpha: true }}

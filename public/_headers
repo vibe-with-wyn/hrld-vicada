@@ -1,0 +1,20 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/Albums/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/Artist/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/EP/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/Typography Art/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/sfx/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate

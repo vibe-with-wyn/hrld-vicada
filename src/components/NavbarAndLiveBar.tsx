@@ -14,7 +14,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'SINGLE', href: '#album-7665', releaseTab: 'SINGLE' },
   { label: 'EP', href: '#visual-ep' },
   { label: 'STICKER WALL', href: '#sticker-wall' },
-  { label: 'PRESS GALLERY', href: '#gallery' },
+  { label: 'GALLERY', href: '#gallery' },
 ];
 
 export const NavbarAndLiveBar: React.FC<{

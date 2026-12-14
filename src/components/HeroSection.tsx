@@ -4,25 +4,30 @@ import { Play, Pause, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { DEFAULT_TRACK, STREAMING_LINKS } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
 
-export const HeroSection: React.FC<{ onOpenStory: () => void }> = ({ onOpenStory }) => {
+export const HeroSection: React.FC<{
+  isGateOpen?: boolean;
+  onOpenStory: () => void;
+  onPreloadStory?: () => void;
+}> = ({ isGateOpen = false, onOpenStory, onPreloadStory }) => {
   const { currentTrack, isPlaying, playTrack, togglePlay } = useAudioEngine();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Respect prefers-reduced-motion on autoplaying hero backdrop video (Modern Web Guidance)
+  // Respect prefers-reduced-motion and defer hero video playback until SoundGate exits
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = (reduce: boolean) => {
+    const sync = () => {
       const v = videoRef.current;
       if (!v) return;
-      if (reduce) {
+      if (mq.matches || isGateOpen) {
         v.pause();
+      } else {
+        v.play().catch(() => {});
       }
     };
-    sync(mq.matches);
-    const handler = (e: MediaQueryListEvent) => sync(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [isGateOpen]);
 
   return (
     <section
@@ -33,14 +38,13 @@ export const HeroSection: React.FC<{ onOpenStory: () => void }> = ({ onOpenStory
       <div className="pointer-events-none absolute inset-0 z-0">
         <video
           ref={videoRef}
-          autoPlay
           loop
           muted
           playsInline
           width={1920}
           height={1080}
           poster="/Artist/13.jpg"
-          preload="metadata"
+          preload="none"
           className="h-full w-full object-cover grayscale contrast-125 brightness-[0.46] scale-[1.02]"
         >
           <source src="/Artist/Artist%20Video%201.mp4" type="video/mp4" />
@@ -97,6 +101,8 @@ export const HeroSection: React.FC<{ onOpenStory: () => void }> = ({ onOpenStory
 
             <a
               href="#/story"
+              onMouseEnter={onPreloadStory}
+              onFocus={onPreloadStory}
               onClick={(e) => {
                 e.preventDefault();
                 onOpenStory();

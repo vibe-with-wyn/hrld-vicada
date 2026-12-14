@@ -31,6 +31,10 @@ export const VisualEpCinema: React.FC = () => {
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [activeSlotIdx, setActiveSlotIdx] = useState(1); // Start with FERVER centered in row 0
   const [modalVideo, setModalVideo] = useState<VideoItem | null>(null);
+  const [inView, setInView] = useState(false);
+
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const mobileVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const handleFilterChange = (tab: FilterTab) => {
     setFilter(tab);
@@ -61,18 +65,43 @@ export const VisualEpCinema: React.FC = () => {
     .map((r) => (r === activeSlot.row ? '58%' : '21%'))
     .join(' ');
 
-  // Autoplay only the active spotlight video (respecting reduced motion); pause inactive ones
+  // Observe viewport proximity so off-screen 40MB+ EP videos don't fetch on initial load
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setInView(entries[0].isIntersecting);
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Autoplay only the active spotlight video while near/in view (respecting reduced motion); pause inactive ones
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     Object.entries(activeVideoRefs.current).forEach(([idxStr, el]) => {
       if (!el) return;
-      if (Number(idxStr) === activeSlotIdx && !reduce) {
+      if (inView && Number(idxStr) === activeSlotIdx && !reduce) {
         el.play().catch(() => {});
       } else {
         el.pause();
       }
     });
-  }, [activeSlotIdx]);
+    const mEl = mobileVideoRef.current;
+    if (mEl) {
+      if (inView && !reduce) {
+        mEl.play().catch(() => {});
+      } else {
+        mEl.pause();
+      }
+    }
+  }, [activeSlotIdx, inView]);
 
   // Safari fallback for <dialog closedby="any"> + pause modal video on close
   useEffect(() => {
@@ -119,6 +148,7 @@ export const VisualEpCinema: React.FC = () => {
 
   return (
     <section
+      ref={sectionRef}
       id="visual-ep"
       aria-label="Visual EP and Reels"
       className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[#0B0C0E] text-[#F4F3EF]"
@@ -279,10 +309,12 @@ export const VisualEpCinema: React.FC = () => {
             className="relative block w-full aspect-video bg-black text-left overflow-hidden"
           >
             <video
+              ref={mobileVideoRef}
+              key={activeVideoItem.src}
               muted
               loop
               playsInline
-              autoPlay
+              preload="none"
               width={800}
               height={450}
               poster={activeVideoItem.poster}

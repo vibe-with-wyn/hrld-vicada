@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AudioEngineProvider } from './context/AudioEngineContext';
@@ -10,14 +10,19 @@ import { ReleaseMarquee } from './components/ReleaseMarquee';
 import { VisualEpCinema } from './components/VisualEpCinema';
 import { LotRadioStickerWall } from './components/LotRadioStickerWall';
 import { ArtistGalleryBento } from './components/ArtistGalleryBento';
-import { ArtistStoryPage } from './components/ArtistStoryPage';
 import { BookingFooter } from './components/BookingFooter';
-import { InquiryModal } from './components/InquiryModal';
 import { SprayCursorFX } from './components/SprayCursorFX';
 import {
   ScrollMorphBlock,
   ScrollMorphProvider,
 } from './components/ScrollMorphStage';
+
+const loadArtistStoryPage = () =>
+  import('./components/ArtistStoryPage').then((m) => ({ default: m.ArtistStoryPage }));
+const ArtistStoryPage = lazy(loadArtistStoryPage);
+const InquiryModal = lazy(() =>
+  import('./components/InquiryModal').then((m) => ({ default: m.InquiryModal }))
+);
 
 type PageRoute = 'home' | 'story';
 
@@ -31,6 +36,7 @@ function readRouteFromLocation(): PageRoute {
 export const App: React.FC = () => {
   const [gateOpen, setGateOpen] = useState(true);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [inquiryMounted, setInquiryMounted] = useState(false);
   const [releaseTab, setReleaseTab] = useState<ReleaseTab>('ALBUM');
   const [page, setPage] = useState<PageRoute>(readRouteFromLocation);
   const lenisRef = useRef<Lenis | null>(null);
@@ -121,16 +127,25 @@ export const App: React.FC = () => {
     requestAnimationFrame(() => scrollToTarget(target, target === '#top'));
   };
 
+  const openInquiry = () => {
+    setInquiryMounted(true);
+    setInquiryOpen(true);
+  };
+
   return (
     <AudioEngineProvider>
       <SprayCursorFX />
       <SoundGate isOpen={gateOpen} onEnter={() => setGateOpen(false)} />
-      <InquiryModal isOpen={inquiryOpen} onClose={() => setInquiryOpen(false)} />
+      {inquiryMounted && (
+        <Suspense fallback={null}>
+          <InquiryModal isOpen={inquiryOpen} onClose={() => setInquiryOpen(false)} />
+        </Suspense>
+      )}
 
       <ScrollMorphProvider>
         <div className="min-h-svh bg-[#0B0C0E] text-[#F4F3EF]">
           <NavbarAndLiveBar
-            onOpenInquiry={() => setInquiryOpen(true)}
+            onOpenInquiry={openInquiry}
             onSelectReleaseTab={setReleaseTab}
             onNavigateSection={(href) => navigateHome(href)}
           />
@@ -143,7 +158,9 @@ export const App: React.FC = () => {
                 exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
               >
-                <ArtistStoryPage onBackHome={(targetHash) => navigateHome(targetHash)} />
+                <Suspense fallback={<div className="min-h-svh bg-[#0B0C0E]" />}>
+                  <ArtistStoryPage onBackHome={(targetHash) => navigateHome(targetHash)} />
+                </Suspense>
               </motion.div>
             ) : (
               <motion.main
@@ -153,7 +170,13 @@ export const App: React.FC = () => {
                 exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
               >
-                <HeroSection onOpenStory={openStoryPage} />
+                <HeroSection
+                  isGateOpen={gateOpen}
+                  onOpenStory={openStoryPage}
+                  onPreloadStory={() => {
+                    void loadArtistStoryPage();
+                  }}
+                />
 
                 <ScrollMorphBlock variant="deck">
                   <Album7665Section releaseTab={releaseTab} onChangeReleaseTab={setReleaseTab} />
@@ -174,7 +197,7 @@ export const App: React.FC = () => {
             )}
           </AnimatePresence>
           <BookingFooter
-            onOpenInquiry={() => setInquiryOpen(true)}
+            onOpenInquiry={openInquiry}
             onScrollToTop={() => scrollToTop(false)}
             onNavigateSection={(href) => navigateHome(href)}
           />
