@@ -3,6 +3,7 @@ import Lenis from 'lenis';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AudioEngineProvider } from './context/AudioEngineContext';
 import { SoundGate } from './components/SoundGate';
+import { preloadAndCacheAllResources, PreloadProgress } from './utils/resourcePreloader';
 import { NavbarAndLiveBar } from './components/NavbarAndLiveBar';
 import { HeroSection } from './components/HeroSection';
 import { Album7665Section, ReleaseTab } from './components/Album7665Section';
@@ -11,7 +12,7 @@ import { VisualEpCinema } from './components/VisualEpCinema';
 import { LotRadioStickerWall } from './components/LotRadioStickerWall';
 import { ArtistGalleryBento } from './components/ArtistGalleryBento';
 import { BookingFooter } from './components/BookingFooter';
-import { SprayCursorFX } from './components/SprayCursorFX';
+import { LaurelCursorFX } from './components/LaurelCursorFX';
 import {
   ScrollMorphBlock,
   ScrollMorphProvider,
@@ -39,9 +40,28 @@ export const App: React.FC = () => {
   const [inquiryMounted, setInquiryMounted] = useState(false);
   const [releaseTab, setReleaseTab] = useState<ReleaseTab>('ALBUM');
   const [page, setPage] = useState<PageRoute>(readRouteFromLocation);
+  const [preloadProgress, setPreloadProgress] = useState<PreloadProgress>({
+    loaded: 0,
+    total: 0,
+    cachedHits: 0,
+    percent: 0,
+    coreLoaded: 0,
+    coreTotal: 0,
+    corePercent: 0,
+    activeCategory: 'core',
+    coreReady: false,
+    done: false,
+  });
   const lenisRef = useRef<Lenis | null>(null);
   const pendingScrollRef = useRef<string | null>(null);
   const reduceMotion = Boolean(useReducedMotion());
+
+  // Preload and cache all portfolio assets (3D statue, images, audio tracks, and MV clips)
+  useEffect(() => {
+    const controller = new AbortController();
+    void preloadAndCacheAllResources(setPreloadProgress, controller.signal);
+    return () => controller.abort();
+  }, []);
 
   // Initialize Lenis inertial smooth scrolling when reduced motion is not active
   useEffect(() => {
@@ -134,8 +154,12 @@ export const App: React.FC = () => {
 
   return (
     <AudioEngineProvider>
-      <SprayCursorFX />
-      <SoundGate isOpen={gateOpen} onEnter={() => setGateOpen(false)} />
+      <LaurelCursorFX />
+      <SoundGate
+        isOpen={gateOpen}
+        preloadProgress={preloadProgress}
+        onEnter={() => setGateOpen(false)}
+      />
       {inquiryMounted && (
         <Suspense fallback={null}>
           <InquiryModal isOpen={inquiryOpen} onClose={() => setInquiryOpen(false)} />

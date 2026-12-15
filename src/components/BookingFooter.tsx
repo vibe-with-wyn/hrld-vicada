@@ -113,6 +113,19 @@ export const BookingFooter: React.FC<{
               })}
             </nav>
           </div>
+          {/* Developer Credit */}
+          <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 pr-0 sm:pr-28 font-mono-tech text-xs text-white/55">
+            <span>Developed by Wendel Lapura</span>
+            <a
+              href="https://wendellapura.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1 text-white/75 hover:text-[#FACC15] transition-colors"
+            >
+              <span>wendellapura.vercel.app</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#22C55E] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FACC15]" />
+            </a>
+          </div>
         </div>
         </ScrollMorphBlock>
       </footer>

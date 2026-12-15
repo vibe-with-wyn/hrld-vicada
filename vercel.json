@@ -10,11 +10,29 @@
       ]
     },
     {
-      "source": "/(Albums|Artist|EP|Typography Art|sfx)/(.*)",
+      "source": "/(hrld-statue-bust.bin|hrld-statue-detail.webp|hrld-type-left.webp|hrld-type-right.webp|favicon-eye.svg)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(Albums|Artist|EP|mv-clips|Typography Art|sfx)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },

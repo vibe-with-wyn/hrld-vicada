@@ -1,0 +1,288 @@
+import {
+  ALL_TRACKS,
+  ARTIST_GALLERY,
+  DEFAULT_TRACK,
+  LOT_STICKERS,
+  PERFORMANCE_AND_MV_VIDEOS,
+} from '../data/artistData';
+
+export type ResourceCategory = 'core' | 'images' | 'music' | 'clips';
+export type ResourceStage = 'essential' | 'background';
+
+export interface ResourceEntry {
+  url: string;
+  category: ResourceCategory;
+  stage: ResourceStage;
+}
+
+export interface PreloadProgress {
+  loaded: number;
+  total: number;
+  cachedHits: number;
+  percent: number;
+  coreLoaded: number;
+  coreTotal: number;
+  corePercent: number;
+  activeCategory: ResourceCategory;
+  coreReady: boolean;
+  done: boolean;
+}
+
+const MEDIA_CACHE = 'hrld-media-v1';
+
+const CORE_ASSETS = [
+  '/hrld-statue-bust.bin?v=5',
+  '/hrld-statue-detail.webp?v=5',
+  '/hrld-type-left.webp?v=7',
+  '/hrld-type-right.webp?v=7',
+  '/favicon-eye.svg?v=2',
+];
+
+const ESSENTIAL_HERO_IMAGES = [
+  '/Typography%20Art/hrld-bubble-brand.png',
+  '/Artist/13.jpg',
+  '/Artist/16.jpg',
+  '/Albums/7665%20ALBUM/7665%20Cover%20Art.PNG',
+  '/Albums/Switch/Switch%20Cover%20Art.PNG',
+  '/EP/EP%20Cover%20Art.PNG',
+];
+
+const BACKGROUND_IMAGES = [
+  '/Typography%20Art/hrld-bubble-diecut.png',
+  '/Typography%20Art/hrld-bubble-gate.png',
+  '/Typography%20Art/hrld-gothic-yellow.png',
+  '/Typography%20Art/hrld-painter-persona.webp',
+  '/Typography%20Art/DBC%20Grind.PNG',
+];
+
+export function buildPortfolioManifest(skipHeavyMedia: boolean): ResourceEntry[] {
+  const seen = new Set<string>();
+  const entries: ResourceEntry[] = [];
+
+  const push = (
+    url: string | undefined,
+    category: ResourceCategory,
+    stage: ResourceStage
+  ) => {
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    entries.push({ url, category, stage });
+  };
+
+  // Stage 1: Gate-blocking essentials (3D statue, landing visuals, album covers, default track & sfx)
+  for (const url of CORE_ASSETS) {
+    push(url, 'core', 'essential');
+  }
+  for (const url of ESSENTIAL_HERO_IMAGES) {
+    push(url, 'images', 'essential');
+  }
+  push(DEFAULT_TRACK?.src, 'music', 'essential');
+  push('/sfx/spraying.mp3', 'music', 'essential');
+
+  // Stage 2: Background warmup while the user explores (remaining artwork, audio & video clips)
+  for (const url of BACKGROUND_IMAGES) {
+    push(url, 'images', 'background');
+  }
+  for (const sticker of LOT_STICKERS) {
+    push(sticker.src, 'images', 'background');
+  }
+  for (const video of PERFORMANCE_AND_MV_VIDEOS) {
+    push(video.poster, 'images', 'background');
+  }
+  for (const photo of ARTIST_GALLERY) {
+    push(photo.src, 'images', 'background');
+  }
+
+  if (!skipHeavyMedia) {
+    for (const track of ALL_TRACKS) {
+      push(track.src, 'music', 'background');
+    }
+    push('/Artist/Artist%20Video%201.mp4', 'clips', 'background');
+    for (const video of PERFORMANCE_AND_MV_VIDEOS) {
+      push(video.src, 'clips', 'background');
+    }
+  }
+
+  return entries;
+}
+
+function warmDecodeImage(url: string): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof Image === 'undefined') {
+      resolve();
+      return;
+    }
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(resolve);
+      } else {
+        resolve();
+      }
+    };
+    img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
+async function fetchAndCacheEntry(
+  entry: ResourceEntry,
+  cache: Cache | null,
+  signal: AbortSignal
+): Promise<'cached' | 'fetched' | 'skipped'> {
+  if (signal.aborted) return 'skipped';
+
+  const timeoutCtrl = new AbortController();
+  const onParentAbort = () => timeoutCtrl.abort();
+  signal.addEventListener('abort', onParentAbort, { once: true });
+  const timeoutId = window.setTimeout(
+    () => timeoutCtrl.abort(),
+    entry.stage === 'essential' ? 12000 : 25000
+  );
+
+  try {
+    if (cache) {
+      const existing = await cache.match(entry.url, { ignoreVary: true });
+      if (existing) {
+        if (entry.category === 'images' && /\.(webp|png|jpg|jpeg)$/i.test(entry.url)) {
+          await warmDecodeImage(entry.url);
+        }
+        return 'cached';
+      }
+    }
+
+    const res = await fetch(entry.url, {
+      signal: timeoutCtrl.signal,
+      cache: 'force-cache',
+    });
+    if (!res.ok) return 'skipped';
+
+    const cloneForCache = res.clone();
+    // Drain full body so audio/video/image bytes finish streaming into browser & CacheStorage
+    await res.arrayBuffer();
+
+    if (cache && res.status === 200) {
+      await cache.put(entry.url, cloneForCache);
+    }
+    if (entry.category === 'images' && /\.(webp|png|jpg|jpeg)$/i.test(entry.url)) {
+      await warmDecodeImage(entry.url);
+    }
+    return 'fetched';
+  } catch {
+    return 'skipped';
+  } finally {
+    window.clearTimeout(timeoutId);
+    signal.removeEventListener('abort', onParentAbort);
+  }
+}
+
+export async function preloadAndCacheAllResources(
+  onProgress: (progress: PreloadProgress) => void,
+  signal: AbortSignal
+): Promise<void> {
+  const navConn = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+
+  const saveData = Boolean(navConn?.saveData);
+  const slowNet = navConn?.effectiveType === '2g' || navConn?.effectiveType === 'slow-2g';
+  const manifest = buildPortfolioManifest(saveData);
+  const essentialQueue = manifest.filter((entry) => entry.stage === 'essential');
+  const backgroundQueue = manifest.filter((entry) => entry.stage === 'background');
+
+  const total = manifest.length;
+  const coreTotal = essentialQueue.length;
+
+  let loaded = 0;
+  let coreLoaded = 0;
+  let cachedHits = 0;
+
+  let cache: Cache | null = null;
+  if (typeof caches !== 'undefined') {
+    try {
+      cache = await caches.open(MEDIA_CACHE);
+    } catch {
+      cache = null;
+    }
+  }
+
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    document.fonts.ready.catch(() => {});
+  }
+
+  const emit = (
+    activeCategory: ResourceCategory,
+    coreReady = false,
+    done = false
+  ) => {
+    const percent = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 100;
+    const corePercent =
+      coreTotal > 0 ? Math.min(100, Math.round((coreLoaded / coreTotal) * 100)) : 100;
+
+    onProgress({
+      loaded,
+      total,
+      cachedHits,
+      percent: done ? 100 : percent,
+      coreLoaded: coreReady ? coreTotal : coreLoaded,
+      coreTotal,
+      corePercent: coreReady ? 100 : corePercent,
+      activeCategory,
+      coreReady,
+      done,
+    });
+  };
+
+  const runQueue = async (
+    queue: ResourceEntry[],
+    concurrency: number,
+    isEssential: boolean,
+    coreReadyFlag: boolean
+  ) => {
+    let cursor = 0;
+    const worker = async () => {
+      while (!signal.aborted) {
+        const idx = cursor++;
+        if (idx >= queue.length) break;
+        const entry = queue[idx];
+        const outcome = await fetchAndCacheEntry(entry, cache, signal);
+        if (signal.aborted) break;
+        loaded += 1;
+        if (isEssential) {
+          coreLoaded += 1;
+        }
+        if (outcome === 'cached') {
+          cachedHits += 1;
+        }
+        emit(entry.category, coreReadyFlag, false);
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  };
+
+  emit('core', false, false);
+
+  // Stage 1: Finish essential entrance assets quickly to unlock the Sound Gate
+  await runQueue(essentialQueue, slowNet ? 2 : 4, true, false);
+  if (signal.aborted) return;
+
+  coreLoaded = coreTotal;
+  emit('music', true, backgroundQueue.length === 0);
+
+  // Warm lazy route bundles silently after Stage 1 unlocks the entrance
+  import('../components/ArtistStoryPage').catch(() => {});
+  import('../components/InquiryModal').catch(() => {});
+
+  // Stage 2: Cache remaining songs, gallery imagery & MV clips at gentle background concurrency
+  if (backgroundQueue.length > 0) {
+    await runQueue(backgroundQueue, slowNet ? 1 : 2, false, true);
+  }
+
+  if (!signal.aborted) {
+    loaded = total;
+    emit('clips', true, true);
+  }
+}
