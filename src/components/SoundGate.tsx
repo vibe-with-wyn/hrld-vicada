@@ -161,7 +161,7 @@ export const SoundGate: React.FC<SoundGateProps> = ({
                     type="button"
                     onClick={() => handleChoice(true)}
                     autoFocus
-                    className="group inline-flex items-center gap-2.5 bg-[#16A34A] hover:bg-[#FACC15] px-6 py-3 text-xs sm:text-sm font-bold tracking-wide text-[#050607] transition-colors cursor-pointer shadow-[0_14px_34px_rgba(22,163,74,0.28)]"
+                    className="group inline-flex items-center gap-2.5 bg-[#FACC15] hover:bg-[#16A34A] px-6 py-3 text-xs sm:text-sm font-bold tracking-wide text-[#050607] transition-colors cursor-pointer shadow-[0_14px_34px_rgba(250,204,21,0.28)] hover:shadow-[0_14px_34px_rgba(22,163,74,0.34)]"
                   >
                     <span className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
                       <span className="w-[2px] h-2 bg-[#050607] animate-pulse" />
