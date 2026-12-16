@@ -24,6 +24,7 @@ const INQUIRY_OPTIONS: { id: InquiryKind; label: string }[] = [
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MANAGEMENT_EMAIL = 'haroldvicada72@gmail.com';
+const FORMSUBMIT_AJAX_URL = `https://formsubmit.co/ajax/${MANAGEMENT_EMAIL}`;
 
 interface LocationSuggestion {
   id: string;
@@ -204,6 +205,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
   const [callWindow, setCallWindow] = useState('Afternoon (1 PM - 5 PM)');
   const [locationOrOrg, setLocationOrOrg] = useState('');
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -388,16 +392,81 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+
     const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
     if (!name.trim() || !hasContact || !message.trim()) return;
-    setSubmitted(true);
-    window.location.href = buildMailtoHref();
+
+    // Silent no-op for automated honeypot fills
+    if (honeypot.trim()) {
+      setSubmitted(true);
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const trimmedName = name.trim();
+    const trimmedLoc = locationOrOrg.trim();
+    const subject = `[${kindLabel}] ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
+
+    const payload: Record<string, string> = {
+      name: trimmedName,
+      purpose: kindLabel,
+      preferredContact:
+        replyMethod === 'phone' ? `Phone Call (${phone.trim()})` : `Email (${email.trim()})`,
+      targetDate: dateFlexible ? 'Flexible / TBD' : formatReadableDate(targetDate),
+      [kind === 'event' ? 'cityOrVenue' : 'companyOrLink']: trimmedLoc || 'Not specified',
+      message: message.trim(),
+      _subject: subject,
+      _template: 'table',
+      _honey: honeypot,
+    };
+
+    if (replyMethod === 'email') {
+      payload.email = email.trim();
+    } else {
+      payload.phone = phone.trim();
+      payload.bestTimeToCall = callWindow;
+    }
+
+    try {
+      const res = await fetch(FORMSUBMIT_AJAX_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json().catch(() => null)) as
+        | { success?: boolean | string; message?: string }
+        | null;
+
+      const isSuccess =
+        res.ok && (data?.success === true || data?.success === 'true');
+
+      if (!isSuccess) {
+        throw new Error(data?.message || 'Unable to send inquiry right now.');
+      }
+
+      setSubmitted(true);
+    } catch {
+      setSubmitError(
+        `Could not send directly right now. Check your connection or send straight via ${MANAGEMENT_EMAIL}.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
     setSubmitted(false);
+    setSubmitError(null);
+    setHoneypot('');
     setName('');
     setEmail('');
     setPhone('');
@@ -441,33 +510,33 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
             <Check className="h-6 w-6" />
           </div>
           <h2 className="mt-4 font-display text-2xl font-bold text-[#F4F3EF]">
-            {replyMethod === 'phone' ? `Callback request ready for ${name}` : 'Your inquiry brief is ready'}
+            {replyMethod === 'phone' ? `Callback request sent for ${name}` : 'Inquiry sent to Hrld Vicada'}
           </h2>
           <p className="mt-2 text-sm text-white/70 max-w-md mx-auto">
             {kindLabel} | {dateDisplay}
             {replyMethod === 'phone' ? ` | Call ${phone} (${callWindow})` : ''}
           </p>
           <p className="mt-2 text-xs text-white/55 max-w-md mx-auto">
-            Your email app should open with everything filled out. If it did not open, copy your brief or email {MANAGEMENT_EMAIL} directly.
+            Your brief has been delivered to {MANAGEMENT_EMAIL}. Need a copy or want to follow up via your email app?
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleCopyBrief}
+              className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:scale-105 transition-transform cursor-pointer"
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              <span>{copied ? 'Copied Brief' : 'Copy Brief'}</span>
+            </button>
+
             <a
               href={buildMailtoHref()}
-              className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 text-sm font-bold text-[#0B0C0E] hover:scale-105 transition-transform"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-xs font-medium text-white hover:border-[#22C55E] transition-colors"
             >
               <Mail className="h-4 w-4" />
               <span>Open Email App</span>
             </a>
-
-            <button
-              type="button"
-              onClick={handleCopyBrief}
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 font-mono-tech text-xs text-white hover:border-[#22C55E] transition-colors cursor-pointer"
-            >
-              {copied ? <Check className="h-4 w-4 text-[#22C55E]" /> : <Copy className="h-4 w-4" />}
-              <span>{copied ? 'Copied Brief' : 'Copy Brief'}</span>
-            </button>
 
             <button
               type="button"
@@ -834,8 +903,18 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
               </div>
             )}
 
-            {/* Details */}
+            {/* Details & Honeypot */}
             <div>
+              <input
+                type="text"
+                name="_honey"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               <label htmlFor="inq-msg" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
                 DETAILS *
               </label>
@@ -851,6 +930,21 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
               />
             </div>
 
+            {submitError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-400/35 bg-red-950/35 px-4 py-2.5 text-xs text-red-200"
+              >
+                <span>{submitError}</span>
+                <a
+                  href={buildMailtoHref()}
+                  className="font-mono-tech font-bold text-[#FACC15] underline underline-offset-2"
+                >
+                  Open Email App
+                </a>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <span className="font-mono-tech text-xs text-white/50">
                 Direct: {MANAGEMENT_EMAIL}
@@ -858,10 +952,15 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-7 py-3 text-sm font-bold text-[#0B0C0E] transition-transform duration-200 hover:scale-[1.03] cursor-pointer"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-7 py-3 text-sm font-bold text-[#0B0C0E] transition-transform duration-200 hover:scale-[1.03] disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
               >
-                <Send className="h-4 w-4" />
-                <span>Send Inquiry</span>
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                <span>{submitting ? 'Sending...' : 'Send Inquiry'}</span>
               </button>
             </div>
           </div>
