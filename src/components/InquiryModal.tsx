@@ -24,11 +24,44 @@ const INQUIRY_OPTIONS: { id: InquiryKind; label: string }[] = [
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MANAGEMENT_EMAIL = 'haroldvicada72@gmail.com';
+const FORMSUBMIT_AJAX_URL = 'https://formsubmit.co/ajax/2864737c9e34869531d40bafa79745a3';
 const WEB3FORMS_API_URL = 'https://api.web3forms.com/submit';
 const WEB3FORMS_ACCESS_KEY = (
   (import.meta as ImportMeta & { env?: { VITE_WEB3FORMS_KEY?: string } }).env
     ?.VITE_WEB3FORMS_KEY ?? '979ab93f-af57-4002-a369-91b3abe0ec65'
 ).trim();
+
+async function postInquiryJson(
+  url: string,
+  payload: Record<string, string | boolean>,
+  timeoutMs = 10000
+): Promise<{ ok: boolean; errorMessage: string }> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const data = (await res.json().catch(() => null)) as
+      | { success?: boolean | string; message?: string }
+      | null;
+    const ok = res.ok && (data?.success === true || data?.success === 'true');
+    return {
+      ok,
+      errorMessage: data?.message?.trim() || `HTTP ${res.status}`,
+    };
+  } catch {
+    return { ok: false, errorMessage: 'network_blocked' };
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
 
 interface LocationSuggestion {
   id: string;
@@ -360,6 +393,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     setHighlightedIdx(-1);
   };
 
+  const submittedDateLabel =
+    dateFlexible || !targetDate ? 'Flexible / TBD' : formatReadableDate(targetDate);
+
   const dateDisplay = dateFlexible
     ? 'Flexible Date'
     : targetDate
@@ -370,21 +406,26 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
   const buildBrief = () => {
     return [
-      `Purpose: ${kindLabel}`,
-      `From: ${name}`,
-      `Preferred Contact: ${replyMethod === 'phone' ? `Phone Call (${phone})` : `Email (${email})`}`,
-      replyMethod === 'phone' ? `Best Time to Call: ${callWindow}` : null,
-      locationOrOrg ? `${kind === 'event' ? 'City / Venue' : 'Company / Link'}: ${locationOrOrg}` : null,
-      `Target Date: ${dateFlexible ? 'Flexible / TBD' : formatReadableDate(targetDate)}`,
+      `HRLD VICADA — ${kindLabel} Inquiry`,
       '',
-      message,
+      `From: ${name.trim()}`,
+      `Reply Via: ${replyMethod === 'phone' ? `Phone Call (${phone.trim()})` : `Email (${email.trim()})`}`,
+      replyMethod === 'phone' ? `Best Time to Call: ${callWindow}` : null,
+      locationOrOrg.trim()
+        ? `${kind === 'event' ? 'City & Venue' : 'Company / Link'}: ${locationOrOrg.trim()}`
+        : null,
+      `Preferred Date: ${submittedDateLabel}`,
+      '',
+      'Details:',
+      message.trim(),
     ]
       .filter((line): line is string => line !== null)
       .join('\n');
   };
 
   const buildMailtoHref = () => {
-    const subject = `[${kindLabel}] ${name}${locationOrOrg ? ` (${locationOrOrg})` : ''}`;
+    const trimmedLoc = locationOrOrg.trim();
+    const subject = `[HRLD VICADA] ${kindLabel} — ${name.trim()}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
     return `mailto:${MANAGEMENT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       buildBrief()
     )}`;
@@ -414,56 +455,62 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
     const trimmedName = name.trim();
     const trimmedLoc = locationOrOrg.trim();
-    const subject = `[${kindLabel}] ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
+    const subject = `[HRLD VICADA] ${kindLabel} — ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
 
-    const payload: Record<string, string | boolean> = {
-      access_key: WEB3FORMS_ACCESS_KEY,
-      from_name: 'HRLD VICADA Booking',
-      subject,
+    const sharedFields: Record<string, string | boolean> = {
+      summary: `New ${kindLabel.toLowerCase()} inquiry sent from the HRLD VICADA portfolio.`,
       name: trimmedName,
-      purpose: kindLabel,
-      preferred_contact:
+      inquiry_type: kindLabel,
+      preferred_reply:
         replyMethod === 'phone' ? `Phone Call (${phone.trim()})` : `Email (${email.trim()})`,
-      target_date: dateFlexible ? 'Flexible / TBD' : formatReadableDate(targetDate),
-      [kind === 'event' ? 'city_or_venue' : 'company_or_link']: trimmedLoc || 'Not specified',
-      message: message.trim(),
-      botcheck: Boolean(honeypot),
+      preferred_date: submittedDateLabel,
+      [kind === 'event' ? 'city_and_venue' : 'company_or_link']: trimmedLoc || 'Not specified',
+      details: message.trim(),
     };
 
     if (replyMethod === 'email') {
-      payload.email = email.trim();
-      payload.replyto = email.trim();
+      sharedFields.email = email.trim();
     } else {
-      payload.phone = phone.trim();
-      payload.best_time_to_call = callWindow;
+      sharedFields.phone = phone.trim();
+      sharedFields.best_time_to_call = callWindow;
     }
 
     try {
-      const res = await fetch(WEB3FORMS_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
+      // 1) Primary: FormSubmit (masked endpoint from Hrld's activated form)
+      const primaryRes = await postInquiryJson(FORMSUBMIT_AJAX_URL, {
+        ...sharedFields,
+        _subject: subject,
+        _template: 'table',
+        _honey: honeypot,
       });
 
-      const data = (await res.json().catch(() => null)) as
-        | { success?: boolean; message?: string }
-        | null;
-
-      if (!res.ok || !data?.success) {
-        setSubmitError(
-          data?.message?.trim() ||
-            `Could not send directly right now (HTTP ${res.status}). Use Open Email App instead.`
-        );
+      if (primaryRes.ok) {
+        setSubmitted(true);
         return;
       }
 
-      setSubmitted(true);
-    } catch {
+      // 2) Fallback: Web3Forms if FormSubmit is slow, blocked, or unactivated
+      if (WEB3FORMS_ACCESS_KEY) {
+        const fallbackPayload: Record<string, string | boolean> = {
+          ...sharedFields,
+          access_key: WEB3FORMS_ACCESS_KEY,
+          from_name: 'HRLD VICADA Booking',
+          subject,
+          botcheck: Boolean(honeypot),
+        };
+        if (replyMethod === 'email') {
+          fallbackPayload.replyto = email.trim();
+        }
+
+        const fallbackRes = await postInquiryJson(WEB3FORMS_API_URL, fallbackPayload);
+        if (fallbackRes.ok) {
+          setSubmitted(true);
+          return;
+        }
+      }
+
       setSubmitError(
-        `Request blocked or offline (try lowering Brave Shields or ad blockers), or send directly via ${MANAGEMENT_EMAIL}.`
+        `Could not send right now. Try again in a moment, or email ${MANAGEMENT_EMAIL} directly.`
       );
     } finally {
       setSubmitting(false);
@@ -496,7 +543,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
             BOOKING &amp; INQUIRIES
           </h1>
           <p className="mt-1 text-sm text-white/70">
-            Live shows, features, licensing, press, or direct management inquiries.
+            Shows, features, sync, or press — lock in a date and drop the details below.
           </p>
         </div>
 
@@ -517,14 +564,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
             <Check className="h-6 w-6" />
           </div>
           <h2 className="mt-4 font-display text-2xl font-bold text-[#F4F3EF]">
-            {replyMethod === 'phone' ? `Callback request sent for ${name}` : 'Inquiry sent to Hrld Vicada'}
+            {replyMethod === 'phone' ? `Callback locked in for ${name}` : 'Message received'}
           </h2>
-          <p className="mt-2 text-sm text-white/70 max-w-md mx-auto">
-            {kindLabel} | {dateDisplay}
-            {replyMethod === 'phone' ? ` | Call ${phone} (${callWindow})` : ''}
+          <p className="mt-2 font-mono-tech text-xs tracking-wide text-[#FACC15]/90 max-w-md mx-auto">
+            {kindLabel} · {submittedDateLabel}
+            {replyMethod === 'phone' ? ` · Call ${phone} (${callWindow})` : ''}
           </p>
-          <p className="mt-2 text-xs text-white/55 max-w-md mx-auto">
-            Your brief has been delivered to {MANAGEMENT_EMAIL}. Need a copy or want to follow up via your email app?
+          <p className="mt-2.5 text-sm text-white/65 max-w-md mx-auto leading-relaxed">
+            Delivered straight to Hrld Vicada&apos;s inbox. We&apos;ll review your details and reach back out soon.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
