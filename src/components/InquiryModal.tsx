@@ -470,28 +470,56 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
     const trimmedName = name.trim();
     const trimmedLoc = locationOrOrg.trim();
-    const locationLabel = kind === 'event' ? 'City & Venue' : 'Organization / Link';
+    const locationLabel = kind === 'event' ? 'Venue' : 'Organization';
     const subject = `[HRLD VICADA] ${kindLabel} — ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
 
-    // Human-readable key/value pairs rendered cleanly in both FormSubmit and Web3Forms emails
+    // Single-word Title-Case labels prevent FormSubmit/PHP from inserting underscores in email tables
     const readableFields: Array<[string, string]> = [
       ['Name', trimmedName],
-      ['Inquiry Type', kindLabel],
-      ['Preferred Date', submittedDateLabel],
+      ['Category', kindLabel],
+      ['Date', submittedDateLabel],
       [locationLabel, trimmedLoc || 'Flexible / Not specified'],
-      ['Reply Via', replyMethod === 'phone' ? 'Phone Call (Callback Requested)' : 'Email'],
+      ['Via', replyMethod === 'phone' ? 'Phone Call (Callback Requested)' : 'Email'],
     ];
 
     if (replyMethod === 'email') {
       readableFields.push(['Email', email.trim()]);
     } else {
-      readableFields.push(['Phone / Viber / WhatsApp', phone.trim()]);
-      readableFields.push(['Best Time to Call', callWindow]);
+      readableFields.push(['Phone', phone.trim()]);
+      readableFields.push(['Schedule', callWindow]);
     }
     readableFields.push(['Message', message.trim()]);
 
     try {
-      // 1) Primary: FormSubmit via FormData so field names stay clean without raw JSON artifacts
+      // 1) Primary: Web3Forms (fast JSON API, zero activation loop)
+      if (WEB3FORMS_ACCESS_KEY) {
+        const primaryPayload: Record<string, string | boolean> = {
+          access_key: WEB3FORMS_ACCESS_KEY,
+          from_name: 'HRLD VICADA Booking',
+          subject,
+          botcheck: Boolean(honeypot),
+          ...Object.fromEntries(readableFields),
+        };
+        if (replyMethod === 'email') {
+          primaryPayload.replyto = email.trim();
+        }
+
+        const primaryRes = await postInquiryRequest(WEB3FORMS_API_URL, primaryPayload, 20000);
+        if (primaryRes.outcome === 'ok') {
+          setSubmitted(true);
+          return;
+        }
+
+        // If Web3Forms timed out after sending, do NOT fire a second provider to prevent duplicate emails
+        if (primaryRes.outcome === 'timeout') {
+          setSubmitError(
+            `Sending is taking longer than usual. If confirmation doesn't appear, use Open Email App below.`
+          );
+          return;
+        }
+      }
+
+      // 2) Secondary Fallback: FormSubmit via FormData only when Web3Forms failed or was blocked before sending
       const formBody = new FormData();
       formBody.append('_subject', subject);
       formBody.append('_template', 'table');
@@ -503,38 +531,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
         formBody.append(label, value);
       }
 
-      const primaryRes = await postInquiryRequest(FORMSUBMIT_AJAX_URL, formBody, 25000);
-      if (primaryRes.outcome === 'ok') {
+      const fallbackRes = await postInquiryRequest(FORMSUBMIT_AJAX_URL, formBody, 25000);
+      if (fallbackRes.outcome === 'ok') {
         setSubmitted(true);
         return;
-      }
-
-      // If FormSubmit timed out in flight, do NOT trigger a second provider to avoid duplicate emails
-      if (primaryRes.outcome === 'timeout') {
-        setSubmitError(
-          `Sending is taking longer than usual. If confirmation doesn't appear, use Open Email App below.`
-        );
-        return;
-      }
-
-      // 2) Fallback: Web3Forms runs only when FormSubmit explicitly rejected or was blocked before sending
-      if (WEB3FORMS_ACCESS_KEY) {
-        const fallbackPayload: Record<string, string | boolean> = {
-          access_key: WEB3FORMS_ACCESS_KEY,
-          from_name: 'HRLD VICADA Booking',
-          subject,
-          botcheck: Boolean(honeypot),
-          ...Object.fromEntries(readableFields),
-        };
-        if (replyMethod === 'email') {
-          fallbackPayload.replyto = email.trim();
-        }
-
-        const fallbackRes = await postInquiryRequest(WEB3FORMS_API_URL, fallbackPayload, 15000);
-        if (fallbackRes.outcome === 'ok') {
-          setSubmitted(true);
-          return;
-        }
       }
 
       setSubmitError(

@@ -127,6 +127,52 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [ensureWebAudioGraph]);
 
+  // Global Spacebar play/pause shortcut (ignores text inputs, links, SoundGate & InquiryModal)
+  useEffect(() => {
+    let handledSpaceDown = false;
+
+    const isSpaceKey = (e: KeyboardEvent) => e.code === 'Space' || e.key === ' ';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!isSpaceKey(e)) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], a[href], summary'
+        )
+      ) {
+        return;
+      }
+
+      if (
+        document.querySelector(
+          '[aria-label="Enter Hrld Vicada portfolio"], dialog[open][aria-labelledby="inquiry-modal-title"]'
+        )
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      handledSpaceDown = true;
+      togglePlay();
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (!handledSpaceDown || !isSpaceKey(e)) return;
+      handledSpaceDown = false;
+      e.preventDefault();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [togglePlay]);
+
   const nextTrack = useCallback(() => {
     const nextIdx = (currentIndex + 1) % ALL_TRACKS.length;
     playTrack(ALL_TRACKS[nextIdx]);
