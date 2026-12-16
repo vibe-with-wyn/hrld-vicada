@@ -103,6 +103,24 @@ const QUICK_LOCATIONS: LocationSuggestion[] = [
     fullLabel: 'BGC, Taguig, Metro Manila',
   },
   {
+    id: 'quick-mkt',
+    primary: 'Makati',
+    secondary: 'Metro Manila, Philippines',
+    fullLabel: 'Makati, Metro Manila, Philippines',
+  },
+  {
+    id: 'quick-qc',
+    primary: 'Quezon City',
+    secondary: 'Metro Manila, Philippines',
+    fullLabel: 'Quezon City, Metro Manila, Philippines',
+  },
+  {
+    id: 'quick-moa',
+    primary: 'Pasay / Mall of Asia',
+    secondary: 'Metro Manila, Philippines',
+    fullLabel: 'Pasay, Metro Manila, Philippines',
+  },
+  {
     id: 'quick-ceb',
     primary: 'Cebu City',
     secondary: 'Central Visayas, Philippines',
@@ -114,7 +132,49 @@ const QUICK_LOCATIONS: LocationSuggestion[] = [
     secondary: 'Davao Region, Philippines',
     fullLabel: 'Davao City, Philippines',
   },
+  {
+    id: 'quick-ilo',
+    primary: 'Iloilo City',
+    secondary: 'Western Visayas, Philippines',
+    fullLabel: 'Iloilo City, Philippines',
+  },
+  {
+    id: 'quick-bag',
+    primary: 'Baguio City',
+    secondary: 'Cordillera, Philippines',
+    fullLabel: 'Baguio City, Philippines',
+  },
 ];
+
+const locationQueryCache = new Map<string, LocationSuggestion[]>();
+
+function filterLocalLocations(query: string): LocationSuggestion[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return QUICK_LOCATIONS.slice(0, 5);
+  return QUICK_LOCATIONS.filter(
+    (loc) =>
+      loc.primary.toLowerCase().includes(q) ||
+      loc.secondary.toLowerCase().includes(q) ||
+      loc.fullLabel.toLowerCase().includes(q)
+  );
+}
+
+function createTimedSignal(parentSignal: AbortSignal, timeoutMs: number): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const ctrl = new AbortController();
+  const onParentAbort = () => ctrl.abort();
+  parentSignal.addEventListener('abort', onParentAbort, { once: true });
+  const timerId = window.setTimeout(() => ctrl.abort(), timeoutMs);
+  return {
+    signal: ctrl.signal,
+    cleanup: () => {
+      window.clearTimeout(timerId);
+      parentSignal.removeEventListener('abort', onParentAbort);
+    },
+  };
+}
 
 function dedupeSuggestions(items: Omit<LocationSuggestion, 'id'>[], prefix: string): LocationSuggestion[] {
   const seen = new Set<string>();
@@ -193,21 +253,54 @@ async function fetchFromNominatim(query: string, signal: AbortSignal): Promise<L
   return dedupeSuggestions(raw, 'nominatim');
 }
 
-// 3-provider location fallback chain: Photon -> Open-Meteo -> Nominatim -> offline PH presets
+// Parallel race across Photon + Open-Meteo (3.5s cap) with cache, plus Nominatim fallback if both return empty
 async function fetchLocationsWithFallback(
   query: string,
   signal: AbortSignal
 ): Promise<LocationSuggestion[]> {
-  const providers = [fetchFromPhoton, fetchFromOpenMeteo, fetchFromNominatim];
-  for (const provider of providers) {
+  const cacheKey = query.trim().toLowerCase();
+  const cached = locationQueryCache.get(cacheKey);
+  if (cached) return cached;
+
+  const raceFastProviders = async (): Promise<LocationSuggestion[]> => {
+    const timed = createTimedSignal(signal, 3500);
     try {
-      const results = await provider(query, signal);
-      if (results.length > 0) return results;
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') throw err;
+      const attempt = async (
+        fn: (q: string, s: AbortSignal) => Promise<LocationSuggestion[]>
+      ) => {
+        const res = await fn(query, timed.signal);
+        if (res.length === 0) throw new Error('Empty results');
+        return res;
+      };
+      return await Promise.any([attempt(fetchFromPhoton), attempt(fetchFromOpenMeteo)]);
+    } finally {
+      timed.cleanup();
     }
+  };
+
+  try {
+    const fast = await raceFastProviders();
+    locationQueryCache.set(cacheKey, fast);
+    return fast;
+  } catch {
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
   }
-  return QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(query.toLowerCase()));
+
+  // Last-resort Nominatim fallback (short 2.5s cap) before instant offline presets
+  const nomTimed = createTimedSignal(signal, 2500);
+  try {
+    const nomResults = await fetchFromNominatim(query, nomTimed.signal);
+    if (nomResults.length > 0) {
+      locationQueryCache.set(cacheKey, nomResults);
+      return nomResults;
+    }
+  } catch {
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+  } finally {
+    nomTimed.cleanup();
+  }
+
+  return filterLocalLocations(query);
 }
 
 function toIsoDate(date: Date): string {
@@ -308,14 +401,32 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
   }, [onClose]);
 
   useEffect(() => {
-    if (kind !== 'event' || !locationOpen) return;
+    if (kind !== 'event' || !locationOpen) {
+      setLocationLoading(false);
+      return;
+    }
 
     const query = locationOrOrg.trim();
     if (query.length < 2) {
-      setLocationResults(QUICK_LOCATIONS);
+      setLocationResults(QUICK_LOCATIONS.slice(0, 5));
       setLocationLoading(false);
       setHighlightedIdx(-1);
       return;
+    }
+
+    const cacheHit = locationQueryCache.get(query.toLowerCase());
+    if (cacheHit) {
+      setLocationResults(cacheHit);
+      setLocationLoading(false);
+      setHighlightedIdx(cacheHit.length > 0 ? 0 : -1);
+      return;
+    }
+
+    // Show instant local matches immediately while parallel geocoding completes
+    const localMatches = filterLocalLocations(query);
+    if (localMatches.length > 0) {
+      setLocationResults(localMatches);
+      setHighlightedIdx(0);
     }
 
     const controller = new AbortController();
@@ -323,24 +434,23 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
       setLocationLoading(true);
       try {
         const mapped = await fetchLocationsWithFallback(query, controller.signal);
-        setLocationResults(mapped);
-        setHighlightedIdx(mapped.length > 0 ? 0 : -1);
+        if (!controller.signal.aborted) {
+          setLocationResults(mapped);
+          setHighlightedIdx(mapped.length > 0 ? 0 : -1);
+        }
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          setLocationResults(
-            QUICK_LOCATIONS.filter((loc) => loc.fullLabel.toLowerCase().includes(query.toLowerCase()))
-          );
+        if ((err as Error).name !== 'AbortError' && !controller.signal.aborted) {
+          setLocationResults(filterLocalLocations(query));
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setLocationLoading(false);
-        }
+        setLocationLoading(false);
       }
-    }, 220);
+    }, 180);
 
     return () => {
       controller.abort();
       window.clearTimeout(timer);
+      setLocationLoading(false);
     };
   }, [locationOrOrg, locationOpen, kind]);
 

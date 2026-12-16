@@ -40,6 +40,7 @@ const CORE_ASSETS = [
 
 const ESSENTIAL_HERO_IMAGES = [
   '/Typography%20Art/hrld-bubble-brand.png',
+  '/Typography%20Art/hrld-bubble-diecut.png',
   '/Artist/13.jpg',
   '/Artist/16.jpg',
   '/Albums/7665%20ALBUM/7665%20Cover%20Art.PNG',
@@ -48,12 +49,43 @@ const ESSENTIAL_HERO_IMAGES = [
 ];
 
 const BACKGROUND_IMAGES = [
-  '/Typography%20Art/hrld-bubble-diecut.png',
   '/Typography%20Art/hrld-bubble-gate.png',
   '/Typography%20Art/hrld-gothic-yellow.png',
   '/Typography%20Art/hrld-painter-persona.webp',
   '/Typography%20Art/DBC%20Grind.PNG',
 ];
+
+const CTA_FONT_SPECS = [
+  '800 48px "Syne"',
+  '400 48px "Pirata One"',
+  '400 48px "Anton"',
+  '900 48px "Unbounded"',
+  'italic 900 48px "Playfair Display"',
+  '400 48px "Black Ops One"',
+  '400 48px "Archivo Black"',
+  'italic 700 48px "Space Grotesk"',
+  '700 48px "Space Mono"',
+];
+
+const CTA_SAMPLE_TEXT = 'HRLD VICADA DBC Grind CGY9K';
+
+async function warmCtaFontsAndCache(signal: AbortSignal): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return;
+
+  // Trigger browser font downloads + Service Worker font caching for every CTA typeface
+  const fontLoads = Promise.allSettled(
+    CTA_FONT_SPECS.map((spec) => document.fonts.load(spec, CTA_SAMPLE_TEXT))
+  );
+  const timeoutPromise = new Promise<void>((resolve) => {
+    const timer = window.setTimeout(resolve, 3500);
+    signal.addEventListener('abort', () => {
+      window.clearTimeout(timer);
+      resolve();
+    }, { once: true });
+  });
+
+  await Promise.race([fontLoads.then(() => undefined), timeoutPromise]);
+}
 
 export function buildPortfolioManifest(skipHeavyMedia: boolean): ResourceEntry[] {
   const seen = new Set<string>();
@@ -265,8 +297,11 @@ export async function preloadAndCacheAllResources(
 
   emit('core', false, false);
 
-  // Stage 1: Finish essential entrance assets quickly to unlock the Sound Gate
-  await runQueue(essentialQueue, slowNet ? 2 : 4, true, false);
+  // Stage 1: Finish essential entrance assets + CTA typography fonts quickly to unlock the Sound Gate
+  await Promise.all([
+    runQueue(essentialQueue, slowNet ? 2 : 4, true, false),
+    warmCtaFontsAndCache(signal),
+  ]);
   if (signal.aborted) return;
 
   coreLoaded = coreTotal;

@@ -240,44 +240,44 @@ export const KineticCtaTypography: React.FC = () => {
         const k = easeInOutCubic(t / 0.16);
         sx = 1 + k * 0.08;
         sy = 1 + k * 0.22;
-        lineW = 2.2;
+        lineW = 2.4;
         rowMorph = 0.2 + k * 0.25;
       } else if (t < 0.36) {
         const k = easeInOutExpo((t - 0.16) / 0.2);
-        sx = 1.08 + k * 0.72;
-        sy = 1.22 + k * 3.55;
-        panX = -w * 0.1 * k;
-        lineW = 2.6 + k * 1.5;
+        sx = 1.08 + k * 0.56;
+        sy = 1.22 + k * 2.15;
+        panX = -w * 0.06 * k;
+        lineW = 2.6 + k * 1.2;
         echoCount = 3;
         rowMorph = 0.5 + k * 0.5;
       } else if (t < 0.64) {
         const k = easeInOutCubic((t - 0.36) / 0.28);
         const arc = Math.sin(k * Math.PI);
-        sx = 1.8 + k * 4.4;
-        sy = 4.77 + arc * 2.1 - k * 0.9;
-        panX = -w * 0.28 * Math.sin(k * Math.PI * 1.35);
-        panY = h * 0.26 * Math.cos(k * Math.PI * 1.15);
-        lineW = 4.1 - k * 1.1;
+        sx = 1.64 + k * 1.76;
+        sy = 3.37 + arc * 0.95 - k * 0.72;
+        panX = -w * 0.13 * Math.sin(k * Math.PI * 1.35);
+        panY = h * 0.13 * Math.cos(k * Math.PI * 1.15);
+        lineW = 3.6 - k * 0.8;
         echoCount = 5;
         rowMorph = 1.0;
         if (k > 0.55) variation = TYPO_VARIATIONS[nextIdx];
       } else if (t < 0.82) {
         const k = easeInOutExpo((t - 0.64) / 0.18);
         variation = TYPO_VARIATIONS[nextIdx];
-        sx = 6.2 - k * 3.8;
-        sy = 3.87 - k * 3.62; // ultra-flat wide horizontal ribbon
-        panX = w * 0.14 * Math.sin(k * Math.PI);
-        panY = -h * 0.32 * k;
-        lineW = 2.0;
+        sx = 3.4 - k * 1.65;
+        sy = 2.65 - k * 2.25; // wide horizontal ribbon kept safely inside CTA bounds
+        panX = w * 0.09 * Math.sin(k * Math.PI);
+        panY = -h * 0.14 * k;
+        lineW = 2.2;
         echoCount = 3;
         rowMorph = 0.8 - k * 0.4;
       } else {
         const k = easeInOutCubic(clamp01((t - 0.82) / 0.18));
         variation = TYPO_VARIATIONS[nextIdx];
-        sx = 2.4 - k * 1.4;
-        sy = 0.25 + k * 0.75;
-        panY = -h * 0.32 * (1 - k);
-        lineW = 2.2;
+        sx = 1.75 - k * 0.75;
+        sy = 0.4 + k * 0.6;
+        panY = -h * 0.14 * (1 - k);
+        lineW = 2.4;
         echoCount = 2;
         rowMorph = 0.4 * (1 - k);
       }
@@ -318,6 +318,9 @@ export const KineticCtaTypography: React.FC = () => {
       }
 
       // Apply crisp 3x3 halftone dot-matrix mask so strokes match reference_for_CTA.mp4
+      if (!dotPattern) {
+        dotPattern = oCtx.createPattern(dotTile, 'repeat');
+      }
       if (dotPattern) {
         oCtx.save();
         oCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -330,12 +333,31 @@ export const KineticCtaTypography: React.FC = () => {
       // Composite crisp dotted wireframe artwork onto visible canvas
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = 0.82;
       ctx.drawImage(offscreen, 0, 0);
       ctx.globalAlpha = 1;
 
       if (inView && !reduced) {
         rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const startOrRedraw = () => {
+      cancelAnimationFrame(rafId);
+      if (inView && !mqReduce.matches) {
+        rafId = requestAnimationFrame(renderFrame);
+      } else {
+        renderFrame(performance.now());
+      }
+    };
+
+    const checkInViewFromRect = () => {
+      const rect = wrap.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const visible = rect.bottom >= -250 && rect.top <= vh + 250;
+      if (visible && !inView) {
+        inView = true;
+        startOrRedraw();
       }
     };
 
@@ -346,9 +368,8 @@ export const KineticCtaTypography: React.FC = () => {
               const visible = Boolean(entries[0]?.isIntersecting);
               if (visible === inView) return;
               inView = visible;
-              if (inView && !mqReduce.matches) {
-                cancelAnimationFrame(rafId);
-                rafId = requestAnimationFrame(renderFrame);
+              if (inView) {
+                startOrRedraw();
               } else {
                 cancelAnimationFrame(rafId);
               }
@@ -358,19 +379,42 @@ export const KineticCtaTypography: React.FC = () => {
         : null;
     observer?.observe(wrap);
 
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            syncSize();
+            startOrRedraw();
+          })
+        : null;
+    resizeObserver?.observe(wrap);
+
     const onResize = () => {
       syncSize();
-      if (mqReduce.matches) {
-        renderFrame(performance.now());
-      }
+      checkInViewFromRect();
+      startOrRedraw();
     };
+    const onFontsLoaded = () => {
+      syncSize();
+      startOrRedraw();
+    };
+
     window.addEventListener('resize', onResize, { passive: true });
-    rafId = requestAnimationFrame(renderFrame);
+    window.addEventListener('scroll', checkInViewFromRect, { passive: true });
+    window.addEventListener('hashchange', checkInViewFromRect);
+    document.fonts?.ready?.then(onFontsLoaded).catch(() => {});
+    document.fonts?.addEventListener?.('loadingdone', onFontsLoaded);
+
+    // Draw first visible frame immediately so there is zero blank flash on first paint
+    renderFrame(performance.now());
 
     return () => {
       cancelAnimationFrame(rafId);
       observer?.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', checkInViewFromRect);
+      window.removeEventListener('hashchange', checkInViewFromRect);
+      document.fonts?.removeEventListener?.('loadingdone', onFontsLoaded);
     };
   }, []);
 
@@ -381,7 +425,7 @@ export const KineticCtaTypography: React.FC = () => {
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
       <canvas ref={canvasRef} className="h-full w-full" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#08090B]/55 via-transparent to-[#08090B]/65" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#08090B]/35 via-transparent to-[#08090B]/40" />
     </div>
   );
 };
