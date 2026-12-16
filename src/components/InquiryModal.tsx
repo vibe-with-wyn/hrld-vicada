@@ -31,33 +31,46 @@ const WEB3FORMS_ACCESS_KEY = (
     ?.VITE_WEB3FORMS_KEY ?? '979ab93f-af57-4002-a369-91b3abe0ec65'
 ).trim();
 
-async function postInquiryJson(
+type DeliveryOutcome = 'ok' | 'rejected' | 'blocked' | 'timeout';
+
+async function postInquiryRequest(
   url: string,
-  payload: Record<string, string | boolean>,
-  timeoutMs = 10000
-): Promise<{ ok: boolean; errorMessage: string }> {
+  body: FormData | Record<string, string | boolean>,
+  timeoutMs: number
+): Promise<{ outcome: DeliveryOutcome; errorMessage: string }> {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const isFormData = body instanceof FormData;
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
+      headers: isFormData
+        ? { Accept: 'application/json' }
+        : { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: isFormData ? body : JSON.stringify(body),
       signal: controller.signal,
     });
     const data = (await res.json().catch(() => null)) as
       | { success?: boolean | string; message?: string }
       | null;
-    const ok = res.ok && (data?.success === true || data?.success === 'true');
+
+    if (res.ok && (data === null || data.success === true || data.success === 'true')) {
+      return { outcome: 'ok', errorMessage: '' };
+    }
     return {
-      ok,
+      outcome: 'rejected',
       errorMessage: data?.message?.trim() || `HTTP ${res.status}`,
     };
   } catch {
-    return { ok: false, errorMessage: 'network_blocked' };
+    return {
+      outcome: timedOut ? 'timeout' : 'blocked',
+      errorMessage: timedOut ? 'Request timed out' : 'Network blocked',
+    };
   } finally {
     window.clearTimeout(timeoutId);
   }
@@ -222,6 +235,7 @@ interface InquiryModalProps {
 
 export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const submitInFlightRef = useRef(false);
 
   const today = useMemo(() => {
     const now = new Date();
@@ -439,7 +453,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitInFlightRef.current || submitting) return;
 
     const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
     if (!name.trim() || !hasContact || !message.trim()) return;
@@ -450,60 +464,74 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
       return;
     }
 
+    submitInFlightRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
     const trimmedName = name.trim();
     const trimmedLoc = locationOrOrg.trim();
+    const locationLabel = kind === 'event' ? 'City & Venue' : 'Organization / Link';
     const subject = `[HRLD VICADA] ${kindLabel} — ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
 
-    const sharedFields: Record<string, string | boolean> = {
-      summary: `New ${kindLabel.toLowerCase()} inquiry sent from the HRLD VICADA portfolio.`,
-      name: trimmedName,
-      inquiry_type: kindLabel,
-      preferred_reply:
-        replyMethod === 'phone' ? `Phone Call (${phone.trim()})` : `Email (${email.trim()})`,
-      preferred_date: submittedDateLabel,
-      [kind === 'event' ? 'city_and_venue' : 'company_or_link']: trimmedLoc || 'Not specified',
-      details: message.trim(),
-    };
+    // Human-readable key/value pairs rendered cleanly in both FormSubmit and Web3Forms emails
+    const readableFields: Array<[string, string]> = [
+      ['Name', trimmedName],
+      ['Inquiry Type', kindLabel],
+      ['Preferred Date', submittedDateLabel],
+      [locationLabel, trimmedLoc || 'Flexible / Not specified'],
+      ['Reply Via', replyMethod === 'phone' ? 'Phone Call (Callback Requested)' : 'Email'],
+    ];
 
     if (replyMethod === 'email') {
-      sharedFields.email = email.trim();
+      readableFields.push(['Email', email.trim()]);
     } else {
-      sharedFields.phone = phone.trim();
-      sharedFields.best_time_to_call = callWindow;
+      readableFields.push(['Phone / Viber / WhatsApp', phone.trim()]);
+      readableFields.push(['Best Time to Call', callWindow]);
     }
+    readableFields.push(['Message', message.trim()]);
 
     try {
-      // 1) Primary: FormSubmit (masked endpoint from Hrld's activated form)
-      const primaryRes = await postInquiryJson(FORMSUBMIT_AJAX_URL, {
-        ...sharedFields,
-        _subject: subject,
-        _template: 'table',
-        _honey: honeypot,
-      });
+      // 1) Primary: FormSubmit via FormData so field names stay clean without raw JSON artifacts
+      const formBody = new FormData();
+      formBody.append('_subject', subject);
+      formBody.append('_template', 'table');
+      formBody.append('_honey', honeypot);
+      if (replyMethod === 'email') {
+        formBody.append('_replyto', email.trim());
+      }
+      for (const [label, value] of readableFields) {
+        formBody.append(label, value);
+      }
 
-      if (primaryRes.ok) {
+      const primaryRes = await postInquiryRequest(FORMSUBMIT_AJAX_URL, formBody, 25000);
+      if (primaryRes.outcome === 'ok') {
         setSubmitted(true);
         return;
       }
 
-      // 2) Fallback: Web3Forms if FormSubmit is slow, blocked, or unactivated
+      // If FormSubmit timed out in flight, do NOT trigger a second provider to avoid duplicate emails
+      if (primaryRes.outcome === 'timeout') {
+        setSubmitError(
+          `Sending is taking longer than usual. If confirmation doesn't appear, use Open Email App below.`
+        );
+        return;
+      }
+
+      // 2) Fallback: Web3Forms runs only when FormSubmit explicitly rejected or was blocked before sending
       if (WEB3FORMS_ACCESS_KEY) {
         const fallbackPayload: Record<string, string | boolean> = {
-          ...sharedFields,
           access_key: WEB3FORMS_ACCESS_KEY,
           from_name: 'HRLD VICADA Booking',
           subject,
           botcheck: Boolean(honeypot),
+          ...Object.fromEntries(readableFields),
         };
         if (replyMethod === 'email') {
           fallbackPayload.replyto = email.trim();
         }
 
-        const fallbackRes = await postInquiryJson(WEB3FORMS_API_URL, fallbackPayload);
-        if (fallbackRes.ok) {
+        const fallbackRes = await postInquiryRequest(WEB3FORMS_API_URL, fallbackPayload, 15000);
+        if (fallbackRes.outcome === 'ok') {
           setSubmitted(true);
           return;
         }
@@ -513,6 +541,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
         `Could not send right now. Try again in a moment, or email ${MANAGEMENT_EMAIL} directly.`
       );
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
