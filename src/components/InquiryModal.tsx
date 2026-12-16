@@ -24,7 +24,11 @@ const INQUIRY_OPTIONS: { id: InquiryKind; label: string }[] = [
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MANAGEMENT_EMAIL = 'haroldvicada72@gmail.com';
-const FORMSUBMIT_AJAX_URL = `https://formsubmit.co/ajax/${MANAGEMENT_EMAIL}`;
+const WEB3FORMS_API_URL = 'https://api.web3forms.com/submit';
+const WEB3FORMS_ACCESS_KEY = (
+  (import.meta as ImportMeta & { env?: { VITE_WEB3FORMS_KEY?: string } }).env
+    ?.VITE_WEB3FORMS_KEY ?? '979ab93f-af57-4002-a369-91b3abe0ec65'
+).trim();
 
 interface LocationSuggestion {
   id: string;
@@ -412,28 +416,30 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     const trimmedLoc = locationOrOrg.trim();
     const subject = `[${kindLabel}] ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
 
-    const payload: Record<string, string> = {
+    const payload: Record<string, string | boolean> = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      from_name: 'HRLD VICADA Booking',
+      subject,
       name: trimmedName,
       purpose: kindLabel,
-      preferredContact:
+      preferred_contact:
         replyMethod === 'phone' ? `Phone Call (${phone.trim()})` : `Email (${email.trim()})`,
-      targetDate: dateFlexible ? 'Flexible / TBD' : formatReadableDate(targetDate),
-      [kind === 'event' ? 'cityOrVenue' : 'companyOrLink']: trimmedLoc || 'Not specified',
+      target_date: dateFlexible ? 'Flexible / TBD' : formatReadableDate(targetDate),
+      [kind === 'event' ? 'city_or_venue' : 'company_or_link']: trimmedLoc || 'Not specified',
       message: message.trim(),
-      _subject: subject,
-      _template: 'table',
-      _honey: honeypot,
+      botcheck: Boolean(honeypot),
     };
 
     if (replyMethod === 'email') {
       payload.email = email.trim();
+      payload.replyto = email.trim();
     } else {
       payload.phone = phone.trim();
-      payload.bestTimeToCall = callWindow;
+      payload.best_time_to_call = callWindow;
     }
 
     try {
-      const res = await fetch(FORMSUBMIT_AJAX_URL, {
+      const res = await fetch(WEB3FORMS_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -443,20 +449,21 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
       });
 
       const data = (await res.json().catch(() => null)) as
-        | { success?: boolean | string; message?: string }
+        | { success?: boolean; message?: string }
         | null;
 
-      const isSuccess =
-        res.ok && (data?.success === true || data?.success === 'true');
-
-      if (!isSuccess) {
-        throw new Error(data?.message || 'Unable to send inquiry right now.');
+      if (!res.ok || !data?.success) {
+        setSubmitError(
+          data?.message?.trim() ||
+            `Could not send directly right now (HTTP ${res.status}). Use Open Email App instead.`
+        );
+        return;
       }
 
       setSubmitted(true);
     } catch {
       setSubmitError(
-        `Could not send directly right now. Check your connection or send straight via ${MANAGEMENT_EMAIL}.`
+        `Request blocked or offline (try lowering Brave Shields or ad blockers), or send directly via ${MANAGEMENT_EMAIL}.`
       );
     } finally {
       setSubmitting(false);
