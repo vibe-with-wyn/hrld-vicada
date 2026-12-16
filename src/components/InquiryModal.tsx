@@ -6,6 +6,7 @@ import {
   Check,
   Mail,
   Phone,
+  MessageCircle,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
@@ -24,6 +25,12 @@ const INQUIRY_OPTIONS: { id: InquiryKind; label: string }[] = [
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MANAGEMENT_EMAIL = 'haroldvicada72@gmail.com';
+// On desktop, facebook.com/messages/t shares the user's logged-in Facebook session (avoids messenger.com's separate login wall); on mobile, m.me opens the Messenger app directly
+const isMobileDevice =
+  typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const MESSENGER_URL = isMobileDevice
+  ? 'https://m.me/HRLDVICADA1111'
+  : 'https://www.facebook.com/messages/t/100029049523343/';
 const FORMSUBMIT_AJAX_URL = 'https://formsubmit.co/ajax/2864737c9e34869531d40bafa79745a3';
 const WEB3FORMS_API_URL = 'https://api.web3forms.com/submit';
 const WEB3FORMS_ACCESS_KEY = (
@@ -342,10 +349,11 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
   const [dateFlexible, setDateFlexible] = useState(false);
 
   const [kind, setKind] = useState<InquiryKind>('event');
-  const [replyMethod, setReplyMethod] = useState<'email' | 'phone'>('email');
+  const [replyMethod, setReplyMethod] = useState<'email' | 'phone' | 'messenger'>('email');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [messengerHandle, setMessengerHandle] = useState('');
   const [callWindow, setCallWindow] = useState('Afternoon (1 PM - 5 PM)');
   const [locationOrOrg, setLocationOrOrg] = useState('');
   const [message, setMessage] = useState('');
@@ -529,11 +537,17 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
   const kindLabel = INQUIRY_OPTIONS.find((o) => o.id === kind)?.label ?? 'Inquiry';
 
   const buildBrief = () => {
+    const replyLine =
+      replyMethod === 'phone'
+        ? `Phone Call (${phone.trim()})`
+        : replyMethod === 'messenger'
+          ? `Facebook Messenger (${messengerHandle.trim()})`
+          : `Email (${email.trim()})`;
     return [
       `HRLD VICADA — ${kindLabel} Inquiry`,
       '',
       `From: ${name.trim()}`,
-      `Reply Via: ${replyMethod === 'phone' ? `Phone Call (${phone.trim()})` : `Email (${email.trim()})`}`,
+      `Reply Via: ${replyLine}`,
       replyMethod === 'phone' ? `Best Time to Call: ${callWindow}` : null,
       locationOrOrg.trim()
         ? `${kind === 'event' ? 'City & Venue' : 'Company / Link'}: ${locationOrOrg.trim()}`
@@ -565,7 +579,12 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     e.preventDefault();
     if (submitInFlightRef.current || submitting) return;
 
-    const hasContact = replyMethod === 'phone' ? Boolean(phone.trim()) : Boolean(email.trim());
+    const hasContact =
+      replyMethod === 'phone'
+        ? Boolean(phone.trim())
+        : replyMethod === 'messenger'
+          ? Boolean(messengerHandle.trim())
+          : Boolean(email.trim());
     if (!name.trim() || !hasContact || !message.trim()) return;
 
     // Silent no-op for automated honeypot fills
@@ -583,17 +602,26 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     const locationLabel = kind === 'event' ? 'Venue' : 'Organization';
     const subject = `[HRLD VICADA] ${kindLabel} — ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
 
+    const viaLabel =
+      replyMethod === 'phone'
+        ? 'Phone Call (Callback Requested)'
+        : replyMethod === 'messenger'
+          ? 'Facebook Messenger'
+          : 'Email';
+
     // Single-word Title-Case labels prevent FormSubmit/PHP from inserting underscores in email tables
     const readableFields: Array<[string, string]> = [
       ['Name', trimmedName],
       ['Category', kindLabel],
       ['Date', submittedDateLabel],
       [locationLabel, trimmedLoc || 'Flexible / Not specified'],
-      ['Via', replyMethod === 'phone' ? 'Phone Call (Callback Requested)' : 'Email'],
+      ['Via', viaLabel],
     ];
 
     if (replyMethod === 'email') {
       readableFields.push(['Email', email.trim()]);
+    } else if (replyMethod === 'messenger') {
+      readableFields.push(['Messenger', messengerHandle.trim()]);
     } else {
       readableFields.push(['Phone', phone.trim()]);
       readableFields.push(['Schedule', callWindow]);
@@ -663,6 +691,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     setName('');
     setEmail('');
     setPhone('');
+    setMessengerHandle('');
     setLocationOrOrg('');
     setTargetDate('');
     setDateFlexible(false);
@@ -703,14 +732,21 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
             <Check className="h-6 w-6" />
           </div>
           <h2 className="mt-4 font-display text-2xl font-bold text-[#F4F3EF]">
-            {replyMethod === 'phone' ? `Callback locked in for ${name}` : 'Message received'}
+            {replyMethod === 'phone'
+              ? `Callback locked in for ${name}`
+              : replyMethod === 'messenger'
+                ? `Messenger brief sent for ${name}`
+                : 'Message received'}
           </h2>
           <p className="mt-2 font-mono-tech text-xs tracking-wide text-[#FACC15]/90 max-w-md mx-auto">
             {kindLabel} · {submittedDateLabel}
             {replyMethod === 'phone' ? ` · Call ${phone} (${callWindow})` : ''}
+            {replyMethod === 'messenger' ? ` · FB: ${messengerHandle}` : ''}
           </p>
           <p className="mt-2.5 text-sm text-white/65 max-w-md mx-auto leading-relaxed">
-            Delivered straight to Hrld Vicada&apos;s inbox. We&apos;ll review your details and reach back out soon.
+            {replyMethod === 'messenger'
+              ? 'Delivered to Hrld Vicada. Want to message right away? Copy your brief and paste it directly on Messenger.'
+              : "Delivered straight to Hrld Vicada's inbox. We'll review your details and reach back out soon."}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -722,6 +758,16 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               <span>{copied ? 'Copied Brief' : 'Copy Brief'}</span>
             </button>
+
+            <a
+              href={MESSENGER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#22C55E]/45 bg-[#0D4F2B] px-6 py-3 text-xs font-bold text-[#FACC15] hover:bg-[#16A34A] hover:text-[#0B0C0E] transition-colors"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>Message on Messenger</span>
+            </a>
 
             <a
               href={buildMailtoHref()}
@@ -880,10 +926,23 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
                   <Phone className="h-3 w-3" />
                   Phone Call
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setReplyMethod('messenger')}
+                  aria-pressed={replyMethod === 'messenger'}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors cursor-pointer ${
+                    replyMethod === 'messenger'
+                      ? 'bg-[#0D4F2B] text-[#FACC15] border border-[#22C55E]/40 font-bold'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  <MessageCircle className="h-3 w-3" />
+                  Messenger
+                </button>
               </div>
             </div>
 
-            {/* Name & Email/Phone */}
+            {/* Name & Email/Phone/Messenger */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="inq-name" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
@@ -917,6 +976,23 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+63 9XX XXX XXXX"
+                    className="w-full rounded-2xl border border-white/15 bg-[#0B0C0E] px-4 py-2.5 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none"
+                  />
+                </div>
+              ) : replyMethod === 'messenger' ? (
+                <div>
+                  <label htmlFor="inq-messenger" className="block font-mono-tech text-[11px] tracking-widest text-white/60 mb-1.5">
+                    YOUR FB / MESSENGER *
+                  </label>
+                  <input
+                    id="inq-messenger"
+                    name="messenger"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    value={messengerHandle}
+                    onChange={(e) => setMessengerHandle(e.target.value)}
+                    placeholder="FB name or m.me/username"
                     className="w-full rounded-2xl border border-white/15 bg-[#0B0C0E] px-4 py-2.5 text-sm text-[#F4F3EF] placeholder:text-white/35 focus:border-[#FACC15] focus:outline-none"
                   />
                 </div>
@@ -1139,9 +1215,18 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="font-mono-tech text-xs text-white/50">
-                Direct: {MANAGEMENT_EMAIL}
-              </span>
+              <div className="flex flex-wrap items-center gap-3 font-mono-tech text-xs text-white/50">
+                <span>Direct: {MANAGEMENT_EMAIL}</span>
+                <a
+                  href={MESSENGER_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/35 bg-[#0D4F2B]/55 px-3 py-1 text-[11px] font-semibold text-[#FACC15] hover:border-[#FACC15] hover:bg-[#0D4F2B] transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>Direct Messenger</span>
+                </a>
+              </div>
 
               <button
                 type="submit"
