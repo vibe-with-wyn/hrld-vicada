@@ -1,10 +1,4 @@
-import {
-  ALL_TRACKS,
-  ARTIST_GALLERY,
-  DEFAULT_TRACK,
-  LOT_STICKERS,
-  PERFORMANCE_AND_MV_VIDEOS,
-} from '../data/artistData';
+import { PORTFOLIO_DATA, PortfolioData, flattenTracks } from '../data/catalog';
 
 export type ResourceCategory = 'core' | 'images' | 'music' | 'clips';
 export type ResourceStage = 'essential' | 'background';
@@ -36,16 +30,6 @@ const CORE_ASSETS = [
   '/hrld-type-left.webp?v=7',
   '/hrld-type-right.webp?v=7',
   '/favicon-eye.svg?v=2',
-];
-
-const ESSENTIAL_HERO_IMAGES = [
-  '/Typography%20Art/hrld-bubble-brand.png',
-  '/Typography%20Art/hrld-bubble-diecut.png',
-  '/Artist/13.jpg',
-  '/Artist/16.jpg',
-  '/Albums/7665%20ALBUM/7665%20Cover%20Art.PNG',
-  '/Albums/Switch/Switch%20Cover%20Art.PNG',
-  '/EP/EP%20Cover%20Art.PNG',
 ];
 
 const BACKGROUND_IMAGES = [
@@ -87,9 +71,14 @@ async function warmCtaFontsAndCache(signal: AbortSignal): Promise<void> {
   await Promise.race([fontLoads.then(() => undefined), timeoutPromise]);
 }
 
-export function buildPortfolioManifest(skipHeavyMedia: boolean): ResourceEntry[] {
+export function buildPortfolioManifest(
+  skipHeavyMedia: boolean,
+  portfolio: PortfolioData = PORTFOLIO_DATA
+): ResourceEntry[] {
   const seen = new Set<string>();
   const entries: ResourceEntry[] = [];
+  const allTracks = flattenTracks(portfolio);
+  const defaultTrack = allTracks[0];
 
   const push = (
     url: string | undefined,
@@ -105,32 +94,45 @@ export function buildPortfolioManifest(skipHeavyMedia: boolean): ResourceEntry[]
   for (const url of CORE_ASSETS) {
     push(url, 'core', 'essential');
   }
-  for (const url of ESSENTIAL_HERO_IMAGES) {
+  const essentialHeroImages = [
+    portfolio.site.hero.logoSrc,
+    portfolio.site.footer.logoSrc,
+    portfolio.site.hero.backdropPoster,
+    portfolio.site.hero.featuredImage,
+    ...portfolio.releases.map((r) => r.coverSrc),
+  ];
+  for (const url of essentialHeroImages) {
     push(url, 'images', 'essential');
   }
-  push(DEFAULT_TRACK?.src, 'music', 'essential');
+  push(defaultTrack?.src, 'music', 'essential');
   push('/sfx/spraying.mp3', 'music', 'essential');
 
   // Stage 2: Background warmup while the user explores (remaining artwork, audio & video clips)
-  for (const url of BACKGROUND_IMAGES) {
+  const extraImages = [
+    ...BACKGROUND_IMAGES,
+    portfolio.site.nav.logoSrc,
+    portfolio.marquee.dividerIconSrc,
+    portfolio.story.heroImage,
+  ];
+  for (const url of extraImages) {
     push(url, 'images', 'background');
   }
-  for (const sticker of LOT_STICKERS) {
+  for (const sticker of portfolio.stickers) {
     push(sticker.src, 'images', 'background');
   }
-  for (const video of PERFORMANCE_AND_MV_VIDEOS) {
+  for (const video of portfolio.videos) {
     push(video.poster, 'images', 'background');
   }
-  for (const photo of ARTIST_GALLERY) {
+  for (const photo of portfolio.gallery) {
     push(photo.src, 'images', 'background');
   }
 
   if (!skipHeavyMedia) {
-    for (const track of ALL_TRACKS) {
+    for (const track of allTracks) {
       push(track.src, 'music', 'background');
     }
-    push('/Artist/Artist%20Video%201.mp4', 'clips', 'background');
-    for (const video of PERFORMANCE_AND_MV_VIDEOS) {
+    push(portfolio.site.hero.backdropVideo, 'clips', 'background');
+    for (const video of portfolio.videos) {
       push(video.src, 'clips', 'background');
     }
   }
@@ -145,6 +147,9 @@ function warmDecodeImage(url: string): Promise<void> {
       return;
     }
     const img = new Image();
+    if (url.startsWith('http')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.decoding = 'async';
     img.onload = () => {
       if (typeof img.decode === 'function') {
@@ -211,7 +216,8 @@ async function fetchAndCacheEntry(
 
 export async function preloadAndCacheAllResources(
   onProgress: (progress: PreloadProgress) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  portfolio: PortfolioData = PORTFOLIO_DATA
 ): Promise<void> {
   const navConn = (
     navigator as Navigator & {
@@ -221,7 +227,7 @@ export async function preloadAndCacheAllResources(
 
   const saveData = Boolean(navConn?.saveData);
   const slowNet = navConn?.effectiveType === '2g' || navConn?.effectiveType === 'slow-2g';
-  const manifest = buildPortfolioManifest(saveData);
+  const manifest = buildPortfolioManifest(saveData, portfolio);
   const essentialQueue = manifest.filter((entry) => entry.stage === 'essential');
   const backgroundQueue = manifest.filter((entry) => entry.stage === 'background');
 

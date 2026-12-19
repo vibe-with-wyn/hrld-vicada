@@ -1,39 +1,45 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { PERFORMANCE_AND_MV_VIDEOS } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { usePortfolio } from '../context/PortfolioContext';
 import { ScrollMorphBlock } from './ScrollMorphStage';
 
-// 4x3 Architectural Matrix slots (Lorenzi Live Sessions style):
+// Dynamic 4-column Architectural Matrix slots (Lorenzi Live Sessions style):
 // (col 3, row 0) = architectural void accent cell,
-// and the remaining 11 slots hold Hrld's 8 MV clips + 3 live performance clips.
+// first 3 clips populate row 0 (cols 0..2), remaining clips flow 4 per row across subsequent rows.
 interface GridSlot {
   col: number;
   row: number;
   videoIndex: number;
 }
 
-const VIDEO_SLOTS: GridSlot[] = [
-  { col: 0, row: 0, videoIndex: 0 }, // BUHATA BA (MV)
-  { col: 1, row: 0, videoIndex: 1 }, // PASUNDAYAG (MV - default spotlight)
-  { col: 2, row: 0, videoIndex: 2 }, // RED EYES (MV)
-  { col: 0, row: 1, videoIndex: 3 }, // MAY GALI KABALO KA (MV)
-  { col: 1, row: 1, videoIndex: 4 }, // TAKE OFF (MV)
-  { col: 2, row: 1, videoIndex: 5 }, // DI GAKA LAHI (MV)
-  { col: 3, row: 1, videoIndex: 6 }, // CHECK (MV)
-  { col: 0, row: 2, videoIndex: 7 }, // VENOM (MV)
-  { col: 1, row: 2, videoIndex: 8 }, // LIVE STAGE CUT I
-  { col: 2, row: 2, videoIndex: 9 }, // BAR SESSION LIVE II
-  { col: 3, row: 2, videoIndex: 10 }, // LIVE ENERGY III
-];
-
 type FilterTab = 'ALL' | 'MV CLIP' | 'LIVE PERFORMANCE';
 
 export const VisualEpCinema: React.FC = () => {
   const { pauseForVideo, resumeFromVideo } = useAudioEngine();
+  const { data } = usePortfolio();
+  const videos = data.videos;
+
+  const videoSlots = useMemo<GridSlot[]>(
+    () =>
+      videos.map((_, idx) =>
+        idx < 3
+          ? { col: idx, row: 0, videoIndex: idx }
+          : {
+              col: (idx - 3) % 4,
+              row: 1 + Math.floor((idx - 3) / 4),
+              videoIndex: idx,
+            }
+      ),
+    [videos]
+  );
+  const rowCount = useMemo(
+    () => Math.max(1, 1 + Math.ceil(Math.max(0, videos.length - 3) / 4)),
+    [videos.length]
+  );
 
   const [filter, setFilter] = useState<FilterTab>('ALL');
-  const [activeSlotIdx, setActiveSlotIdx] = useState(1); // Start with PASUNDAYAG centered in row 0
+  const [activeSlotIdx, setActiveSlotIdx] = useState(1); // Start with index 1 centered in row 0
   const [soundEnabled, setSoundEnabled] = useState(false); // Muted by default until tapped
   const [inView, setInView] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
@@ -136,30 +142,31 @@ export const VisualEpCinema: React.FC = () => {
     [activeSlotIdx, applyClipPlayback, muteAllAndResumeMusic, pauseForVideo]
   );
 
+  const safeActiveIdx = Math.min(activeSlotIdx, Math.max(0, videoSlots.length - 1));
+
   const handleFilterChange = (tab: FilterTab) => {
     setFilter(tab);
     if (tab === 'ALL') return;
-    const currentItem = PERFORMANCE_AND_MV_VIDEOS[VIDEO_SLOTS[activeSlotIdx]?.videoIndex];
+    const currentItem = videos[videoSlots[safeActiveIdx]?.videoIndex];
     if (!currentItem || currentItem.category !== tab) {
-      const firstMatchIdx = VIDEO_SLOTS.findIndex(
-        (slot) => PERFORMANCE_AND_MV_VIDEOS[slot.videoIndex]?.category === tab
+      const firstMatchIdx = videoSlots.findIndex(
+        (slot) => videos[slot.videoIndex]?.category === tab
       );
       if (firstMatchIdx !== -1) setActiveSlotIdx(firstMatchIdx);
     }
   };
 
-  const activeSlot = VIDEO_SLOTS[activeSlotIdx] ?? VIDEO_SLOTS[1];
+  const activeSlot = videoSlots[safeActiveIdx] ?? videoSlots[0];
 
-  // Build dynamic 4x3 CSS Grid tracks so the active cell expands to spotlight size (46% x 56%)
-  // Symmetric inactive tracks (18% cols, 22% rows) guarantee an inactive cell stays strictly
-  // inside its expanded bounds so hovering never causes boundary oscillation.
+  // Build dynamic 4-col CSS Grid tracks so the active cell expands to spotlight size
   const colTracks = [0, 1, 2, 3]
-    .map((c) => (c === activeSlot.col ? '46%' : '18%'))
+    .map((c) => (activeSlot && c === activeSlot.col ? '46%' : '18%'))
     .join(' ');
 
-  const rowTracks = [0, 1, 2]
-    .map((r) => (r === activeSlot.row ? '56%' : '22%'))
-    .join(' ');
+  const inactiveRowPct = rowCount > 1 ? `${(44 / (rowCount - 1)).toFixed(2).replace(/\.00$/, '')}%` : '100%';
+  const rowTracks = Array.from({ length: rowCount }, (_, r) =>
+    rowCount === 1 ? '100%' : activeSlot && r === activeSlot.row ? '56%' : inactiveRowPct
+  ).join(' ');
 
   // Observe viewport proximity so off-screen videos pause and main music resumes
   useEffect(() => {
@@ -200,7 +207,7 @@ export const VisualEpCinema: React.FC = () => {
       Object.entries(activeVideoRefs.current).forEach(([idxStr, el]) => {
         if (!el) return;
         const slotIdx = Number(idxStr);
-        const isActive = slotIdx === activeSlotIdx;
+        const isActive = slotIdx === safeActiveIdx;
         el.muted = !(soundEnabled && isActive && inView);
         if (inView && isActive && !reduce) {
           el.play().catch(() => {
@@ -225,9 +232,13 @@ export const VisualEpCinema: React.FC = () => {
         }
       }
     }
-  }, [activeSlotIdx, soundEnabled, inView, isDesktop]);
+  }, [safeActiveIdx, soundEnabled, inView, isDesktop]);
 
-  const activeVideoItem = PERFORMANCE_AND_MV_VIDEOS[activeSlot.videoIndex];
+  const activeVideoItem = activeSlot ? videos[activeSlot.videoIndex] : videos[0];
+
+  if (!activeVideoItem) {
+    return null;
+  }
 
   return (
     <section
@@ -241,28 +252,32 @@ export const VisualEpCinema: React.FC = () => {
         {/* Section Header Title + Filter Pills */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
-            PERFORMANCE &amp; MVs
+            {data.site.visualsSection.sectionTitle}
           </h2>
 
           <div className="inline-flex flex-wrap items-center gap-1.5 self-start rounded-full bg-[#171B22] border border-white/10 p-1.5">
-            {(['ALL', 'MV CLIP', 'LIVE PERFORMANCE'] as const).map((tab) => (
+            {([
+              { id: 'ALL', label: data.site.visualsSection.allTabLabel },
+              { id: 'MV CLIP', label: data.site.visualsSection.mvTabLabel },
+              { id: 'LIVE PERFORMANCE', label: data.site.visualsSection.liveTabLabel },
+            ] as const).map((tab) => (
               <button
-                key={tab}
+                key={tab.id}
                 type="button"
-                onClick={() => handleFilterChange(tab)}
+                onClick={() => handleFilterChange(tab.id)}
                 className={`rounded-full px-4 py-2 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
-                  filter === tab
+                  filter === tab.id
                     ? 'bg-[#FACC15] text-[#0B0C0E] font-bold'
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                {tab}
+                {tab.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* DESKTOP: lorenzi.world-style 4x3 Morphing Hairline Matrix (muted by default, tap to toggle sound) */}
+        {/* DESKTOP: lorenzi.world-style 4-Col Morphing Hairline Matrix (muted by default, tap to toggle sound) */}
         {isDesktop ? (
         <div
           onMouseLeave={muteAllAndResumeMusic}
@@ -282,18 +297,18 @@ export const VisualEpCinema: React.FC = () => {
             className="flex flex-col justify-between bg-[#0B0C0E] p-4 select-none"
           >
             <span className="font-mono-tech text-[10px] tracking-[0.22em] text-white/35">
-              CDO 9000 // REELS
+              {data.site.visualsSection.voidTag}
             </span>
             <span className="font-poster text-xl tracking-wider text-white/20">
-              11 CUTS
+              {videos.length} CUTS
             </span>
           </div>
 
-          {/* 11 Video Cells (8 MV Clips + 3 Live Performances) */}
-          {VIDEO_SLOTS.map((slot, idx) => {
-            const item = PERFORMANCE_AND_MV_VIDEOS[slot.videoIndex];
+          {/* Dynamic Video Cells */}
+          {videoSlots.map((slot, idx) => {
+            const item = videos[slot.videoIndex];
             const matchesFilter = filter === 'ALL' || item.category === filter;
-            const isActive = idx === activeSlotIdx && matchesFilter;
+            const isActive = idx === safeActiveIdx && matchesFilter;
             const isSoundOn = soundEnabled && isActive;
 
             return (
@@ -463,10 +478,11 @@ export const VisualEpCinema: React.FC = () => {
           </button>
 
           <div className="grid grid-cols-2 gap-px bg-white/15 border-t border-white/15">
-            {VIDEO_SLOTS.map((slot, idx) => ({ slot, idx, item: PERFORMANCE_AND_MV_VIDEOS[slot.videoIndex] }))
+            {videoSlots
+              .map((slot, idx) => ({ slot, idx, item: videos[slot.videoIndex] }))
               .filter(({ item }) => filter === 'ALL' || item.category === filter)
               .map(({ idx, item }) => {
-                const isActive = idx === activeSlotIdx;
+                const isActive = idx === safeActiveIdx;
                 return (
                   <button
                     key={item.id}

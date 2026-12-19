@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Play, Pause, SkipForward, Volume2, VolumeX, ArrowUpRight } from 'lucide-react';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { usePortfolio } from '../context/PortfolioContext';
 import type { ReleaseTab } from './Album7665Section';
 
 interface NavItem {
@@ -9,13 +10,6 @@ interface NavItem {
   releaseTab?: ReleaseTab;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { label: 'RELEASES', href: '#album-7665' },
-  { label: 'LIVE & MVs', href: '#visual-ep' },
-  { label: 'STICKER WALL', href: '#sticker-wall' },
-  { label: 'GALLERY', href: '#gallery' },
-];
-
 export const NavbarAndLiveBar: React.FC<{
   onOpenInquiry: () => void;
   onSelectReleaseTab?: (tab: ReleaseTab) => void;
@@ -23,6 +17,15 @@ export const NavbarAndLiveBar: React.FC<{
 }> = ({ onOpenInquiry, onSelectReleaseTab, onNavigateSection }) => {
   const { currentTrack, isPlaying, isMuted, togglePlay, nextTrack, toggleMute, readFrequencyData } =
     useAudioEngine();
+  const { data } = usePortfolio();
+  const navCopy = data.site.nav;
+
+  const navItems: NavItem[] = [
+    { label: navCopy.releasesLabel, href: '#album-7665' },
+    { label: navCopy.liveMvsLabel, href: '#visual-ep' },
+    { label: navCopy.stickerWallLabel, href: '#sticker-wall' },
+    { label: navCopy.galleryLabel, href: '#gallery' },
+  ];
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -72,7 +75,7 @@ export const NavbarAndLiveBar: React.FC<{
               className="flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] rounded-full"
             >
               <img
-                src="/Typography%20Art/hrld-gothic-yellow.png"
+                src={navCopy.logoSrc}
                 alt="Hrld Vicada"
                 width={110}
                 height={35}
@@ -138,9 +141,9 @@ export const NavbarAndLiveBar: React.FC<{
             aria-label="Primary sections"
             className="pointer-events-auto hidden md:flex items-center gap-1 rounded-full bg-[#0B0C0E]/80 border border-white/10 px-2 py-1.5 backdrop-blur-xl"
           >
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <a
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 onClick={(e) => {
                   if (item.releaseTab && onSelectReleaseTab) {
@@ -165,7 +168,7 @@ export const NavbarAndLiveBar: React.FC<{
               onClick={onOpenInquiry}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 text-xs font-bold tracking-wide text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
             >
-              <span>Booking &amp; Inquiries</span>
+              <span>{navCopy.bookingCtaLabel}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>

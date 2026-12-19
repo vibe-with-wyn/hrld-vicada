@@ -1,22 +1,6 @@
 import React from 'react';
-
-type MarqueeVariant = 'solid' | 'outline' | 'gold' | 'mono';
-
-interface MarqueeToken {
-  text: string;
-  variant: MarqueeVariant;
-}
-
-const MARQUEE_ITEMS: MarqueeToken[] = [
-  { text: '7665 ALBUM OUT NOW', variant: 'solid' },
-  { text: 'CDO 9000', variant: 'mono' },
-  { text: 'BULLET SPRAY', variant: 'outline' },
-  { text: 'BUHATA BA', variant: 'solid' },
-  { text: 'LAB U LAB', variant: 'gold' },
-  { text: 'GIKAN NI LORD', variant: 'outline' },
-  { text: 'PLAYA ONE', variant: 'solid' },
-  { text: 'CONCRETE & GOLD', variant: 'mono' },
-];
+import type { MarqueeVariant } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 
 const DISPLAY_BASE_CLASS =
   'px-4 sm:px-6 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold uppercase tracking-tight whitespace-nowrap';
@@ -29,6 +13,10 @@ const VARIANT_CLASS: Record<MarqueeVariant, string> = {
 };
 
 export const ReleaseMarquee: React.FC = () => {
+  const { data } = usePortfolio();
+  const marqueeItems = data.marquee.items;
+  const dividerIcon = data.marquee.dividerIconSrc;
+
   return (
     <div
       aria-label="Release highlights ticker"
@@ -55,8 +43,8 @@ export const ReleaseMarquee: React.FC = () => {
               aria-hidden={copyIdx === 1 || undefined}
               className="flex shrink-0 items-center"
             >
-              {MARQUEE_ITEMS.map((item) => (
-                <React.Fragment key={`${copyIdx}-${item.text}`}>
+              {marqueeItems.map((item, itemIdx) => (
+                <React.Fragment key={`${copyIdx}-${itemIdx}-${item.text}`}>
                   <span
                     style={
                       item.variant === 'outline'
@@ -69,7 +57,7 @@ export const ReleaseMarquee: React.FC = () => {
                   </span>
 
                   <img
-                    src="/Typography%20Art/hrld-bubble-gate.png"
+                    src={dividerIcon}
                     alt=""
                     aria-hidden="true"
                     width={58}

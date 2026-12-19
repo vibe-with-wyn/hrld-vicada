@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { VolumeX } from 'lucide-react';
 import { useAudioEngine } from '../context/AudioEngineContext';
-import { DEFAULT_TRACK } from '../data/artistData';
+import { usePortfolio } from '../context/PortfolioContext';
 import { PreloadProgress, ResourceCategory } from '../utils/resourcePreloader';
 import { SoundGateStatue3D } from './SoundGateStatue3D';
 
@@ -14,30 +14,31 @@ interface SoundGateProps {
 
 const BUST_SRC = '/Typography%20Art/soundgate-hrld-bust.webp?v=4';
 
-const STAGE_SUBTEXT: Record<ResourceCategory, string> = {
-  core: 'Sculpting the entrance & lighting...',
-  images: 'Preparing covers & opening artwork...',
-  music: 'Cueing opening track & sound...',
-  clips: 'Opening the gate...',
-};
-
 export const SoundGate: React.FC<SoundGateProps> = ({
   isOpen,
   preloadProgress,
   onEnter,
 }) => {
   const { playTrack } = useAudioEngine();
+  const { data, defaultTrack } = usePortfolio();
   const [useFallback, setUseFallback] = useState(false);
+
+  const stageSubtext: Record<ResourceCategory, string> = {
+    core: data.site.preloader.coreText,
+    images: data.site.preloader.imagesText,
+    music: data.site.preloader.musicText,
+    clips: data.site.preloader.clipsText,
+  };
 
   const handleChoice = useCallback(
     (withSound: boolean) => {
       if (!preloadProgress.coreReady) return;
-      if (withSound) {
-        playTrack(DEFAULT_TRACK);
+      if (withSound && defaultTrack) {
+        playTrack(defaultTrack);
       }
       onEnter(withSound);
     },
-    [onEnter, playTrack, preloadProgress.coreReady]
+    [defaultTrack, onEnter, playTrack, preloadProgress.coreReady]
   );
 
   // Lock document scroll cleanly while the Sound Gate is visible
@@ -147,7 +148,7 @@ export const SoundGate: React.FC<SoundGateProps> = ({
 
                   {/* Calm stage context subtext */}
                   <p className="text-[11px] sm:text-xs font-medium tracking-wide text-[#D6D3CD]/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                    {STAGE_SUBTEXT[preloadProgress.activeCategory]}
+                    {stageSubtext[preloadProgress.activeCategory]}
                   </p>
                 </motion.div>
               ) : (
@@ -168,7 +169,7 @@ export const SoundGate: React.FC<SoundGateProps> = ({
                       <span className="w-[2px] h-3.5 bg-[#050607]" />
                       <span className="w-[2px] h-2.5 bg-[#050607] animate-pulse" />
                     </span>
-                    <span>Sound On</span>
+                    <span>{data.site.preloader.soundOnLabel}</span>
                   </button>
 
                   <button
@@ -177,7 +178,7 @@ export const SoundGate: React.FC<SoundGateProps> = ({
                     className="inline-flex items-center gap-2 bg-[#050607]/75 hover:bg-[#111513] border border-white/15 hover:border-white/35 px-5 py-3 text-xs sm:text-sm font-medium tracking-wide text-[#F4F3EF]/80 hover:text-[#F4F3EF] backdrop-blur-md transition-colors cursor-pointer"
                   >
                     <VolumeX className="w-3.5 h-3.5 text-[#F4F3EF]/70" />
-                    <span>Enter Muted</span>
+                    <span>{data.site.preloader.enterMutedLabel}</span>
                   </button>
                 </motion.div>
               )}

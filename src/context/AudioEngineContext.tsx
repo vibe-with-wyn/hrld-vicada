@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useRef, useState, useEffect, useCallback } from 'react';
-import { ALL_TRACKS, TrackItem } from '../data/artistData';
+import { TrackItem } from '../data/catalog';
+import { usePortfolio } from './PortfolioContext';
 
 interface AudioEngineContextValue {
   tracks: TrackItem[];
@@ -23,6 +24,7 @@ interface AudioEngineContextValue {
 const AudioEngineContext = createContext<AudioEngineContextValue | null>(null);
 
 export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { allTracks, defaultTrack } = usePortfolio();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -33,8 +35,11 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceConnectedRef = useRef(false);
+  const tracksRef = useRef<TrackItem[]>(allTracks);
+  tracksRef.current = allTracks;
 
-  const currentTrack = ALL_TRACKS[currentIndex];
+  const safeIndex = allTracks.length > 0 ? Math.min(currentIndex, allTracks.length - 1) : 0;
+  const currentTrack = allTracks[safeIndex] ?? defaultTrack;
 
   const ensureWebAudioGraph = useCallback(() => {
     const audio = audioRef.current;
@@ -66,15 +71,18 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     const audio = new Audio();
     audio.preload = 'metadata';
-    audio.src = ALL_TRACKS[0].src;
+    audio.crossOrigin = 'anonymous';
+    audio.src = tracksRef.current[0]?.src ?? '';
     audioRef.current = audio;
 
     const onTime = () => setCurrentTime(audio.currentTime);
     const onMeta = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
     const onEnded = () => {
+      const list = tracksRef.current;
+      if (list.length === 0) return;
       setCurrentIndex((prev) => {
-        const nextIdx = (prev + 1) % ALL_TRACKS.length;
-        audio.src = ALL_TRACKS[nextIdx].src;
+        const nextIdx = (prev + 1) % list.length;
+        audio.src = list[nextIdx].src;
         audio.play().catch(() => setIsPlaying(false));
         return nextIdx;
       });
@@ -103,7 +111,7 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const audio = audioRef.current;
       if (!audio) return;
       ensureWebAudioGraph();
-      const idx = ALL_TRACKS.findIndex((t) => t.id === track.id);
+      const idx = tracksRef.current.findIndex((t) => t.id === track.id);
       if (idx !== -1 && idx !== currentIndex) {
         setCurrentIndex(idx);
         audio.src = track.src;
@@ -174,13 +182,17 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [togglePlay]);
 
   const nextTrack = useCallback(() => {
-    const nextIdx = (currentIndex + 1) % ALL_TRACKS.length;
-    playTrack(ALL_TRACKS[nextIdx]);
+    const list = tracksRef.current;
+    if (list.length === 0) return;
+    const nextIdx = (currentIndex + 1) % list.length;
+    playTrack(list[nextIdx]);
   }, [currentIndex, playTrack]);
 
   const prevTrack = useCallback(() => {
-    const prevIdx = (currentIndex - 1 + ALL_TRACKS.length) % ALL_TRACKS.length;
-    playTrack(ALL_TRACKS[prevIdx]);
+    const list = tracksRef.current;
+    if (list.length === 0) return;
+    const prevIdx = (currentIndex - 1 + list.length) % list.length;
+    playTrack(list[prevIdx]);
   }, [currentIndex, playTrack]);
 
   const seek = useCallback((time: number) => {
@@ -224,7 +236,7 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
   return (
     <AudioEngineContext.Provider
       value={{
-        tracks: ALL_TRACKS,
+        tracks: allTracks,
         currentTrack,
         isPlaying,
         isMuted,

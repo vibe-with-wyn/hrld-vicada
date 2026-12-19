@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { STREAMING_LINKS, TrackItem } from '../data/artistData';
+import { TrackItem } from '../data/catalog';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { usePortfolio } from '../context/PortfolioContext';
 
 export type ReleaseTab = 'ALBUM' | 'EP' | 'SINGLE';
 
@@ -15,54 +16,6 @@ interface ReleaseGroup {
   slotCode?: string;
   tracks: TrackItem[];
 }
-
-const RELEASE_META: Array<{
-  id: string;
-  title: string;
-  releaseType: ReleaseTab;
-  albumKey: string;
-  coverSrc: string;
-  coverPos?: string;
-}> = [
-  {
-    id: 'release-7665',
-    title: '7665',
-    releaseType: 'ALBUM',
-    albumKey: '7665 ALBUM',
-    coverSrc: '/Albums/7665%20ALBUM/7665%20Cover%20Art.PNG',
-    coverPos: 'object-center',
-  },
-  {
-    id: 'release-switch',
-    title: 'SWITCH',
-    releaseType: 'ALBUM',
-    albumKey: 'SWITCH ALBUM',
-    coverSrc: '/Albums/Switch/Switch%20Cover%20Art.PNG',
-    coverPos: 'object-center',
-  },
-  {
-    id: 'release-ep',
-    title: 'HRLD EP',
-    releaseType: 'EP',
-    albumKey: 'HRLD EP',
-    coverSrc: '/EP/EP%20Cover%20Art.PNG',
-    coverPos: 'object-center',
-  },
-];
-
-// Archive / upcoming placeholders using artist photography to demonstrate multi-release C-orbit scale
-const PLACEHOLDER_RELEASES: ReleaseGroup[] = [
-  { id: 'ph-s1', title: 'SINGLE 01', releaseType: 'SINGLE', albumKey: '', coverSrc: '/Artist/14.jpg', coverPos: 'object-center', isPlaceholder: true, slotCode: 'S01', tracks: [] },
-  { id: 'ph-a3', title: 'ALBUM 03', releaseType: 'ALBUM', albumKey: '', coverSrc: '/Artist/16.jpg', coverPos: 'object-[50%_68%]', isPlaceholder: true, slotCode: 'LP3', tracks: [] },
-  { id: 'ph-e2', title: 'EP 02', releaseType: 'EP', albumKey: '', coverSrc: '/Artist/15.jpg', coverPos: 'object-[50%_70%]', isPlaceholder: true, slotCode: 'EP2', tracks: [] },
-  { id: 'ph-s2', title: 'SINGLE 02', releaseType: 'SINGLE', albumKey: '', coverSrc: '/Artist/17.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'S02', tracks: [] },
-  { id: 'ph-s3', title: 'SINGLE 03', releaseType: 'SINGLE', albumKey: '', coverSrc: '/Artist/18.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'S03', tracks: [] },
-  { id: 'ph-a4', title: 'ALBUM 04', releaseType: 'ALBUM', albumKey: '', coverSrc: '/Artist/19.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'LP4', tracks: [] },
-  { id: 'ph-e3', title: 'EP 03', releaseType: 'EP', albumKey: '', coverSrc: '/Artist/20.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'EP3', tracks: [] },
-  { id: 'ph-s4', title: 'SINGLE 04', releaseType: 'SINGLE', albumKey: '', coverSrc: '/Artist/7.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'S04', tracks: [] },
-  { id: 'ph-s5', title: 'SINGLE 05', releaseType: 'SINGLE', albumKey: '', coverSrc: '/Artist/11.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'S05', tracks: [] },
-  { id: 'ph-a5', title: 'ALBUM 05', releaseType: 'ALBUM', albumKey: '', coverSrc: '/Artist/5.webp', coverPos: 'object-center', isPlaceholder: true, slotCode: 'LP5', tracks: [] },
-];
 
 function formatSeconds(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return '0:00';
@@ -86,10 +39,12 @@ export const Album7665Section: React.FC<{
     seek,
   } = useAudioEngine();
 
+  const { data } = usePortfolio();
+
   // Build one release entry per Album / EP / Single for the left cover wheel
   const releases = useMemo<ReleaseGroup[]>(() => {
     const groups: ReleaseGroup[] = [];
-    for (const meta of RELEASE_META) {
+    for (const meta of data.releases) {
       const groupTracks = tracks.filter((t) => t.album === meta.albumKey);
       if (groupTracks.length > 0) {
         groups.push({ ...meta, tracks: groupTracks });
@@ -102,13 +57,16 @@ export const Album7665Section: React.FC<{
         title: single.title,
         releaseType: 'SINGLE',
         albumKey: single.album,
-        coverSrc: '/Artist/14.jpg',
+        coverSrc: single.coverSrc ?? '/Artist/14.jpg',
         coverPos: 'object-center',
         tracks: [single],
       });
     }
-    return [...groups, ...PLACEHOLDER_RELEASES];
-  }, [tracks]);
+    return [
+      ...groups,
+      ...data.placeholderReleases.map((ph) => ({ ...ph, tracks: [] })),
+    ];
+  }, [tracks, data.releases, data.placeholderReleases]);
 
   const [activeReleaseId, setActiveReleaseId] = useState<string>(
     () => releases[0]?.id ?? 'release-7665'
@@ -362,22 +320,26 @@ export const Album7665Section: React.FC<{
         {/* Section Header + Release Option Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
           <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
-            RELEASES
+            {data.site.releasesSection.sectionTitle}
           </h2>
 
           <div className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#171B22] border border-white/10 p-1.5">
-            {(['ALBUM', 'EP', 'SINGLE'] as const).map((tab) => (
+            {([
+              { id: 'ALBUM', label: data.site.releasesSection.albumTabLabel },
+              { id: 'EP', label: data.site.releasesSection.epTabLabel },
+              { id: 'SINGLE', label: data.site.releasesSection.singleTabLabel },
+            ] as const).map((tab) => (
               <button
-                key={tab}
+                key={tab.id}
                 type="button"
-                onClick={() => onChangeReleaseTab(tab)}
+                onClick={() => onChangeReleaseTab(tab.id)}
                 className={`rounded-full px-5 py-2 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
-                  releaseTab === tab
+                  releaseTab === tab.id
                     ? 'bg-[#FACC15] text-[#0B0C0E] font-bold'
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                {tab}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -517,36 +479,23 @@ export const Album7665Section: React.FC<{
                   {activeRelease?.title ?? 'UPCOMING RELEASE'}
                 </h3>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const firstAlbum = releases.find((r) => r.releaseType === 'ALBUM' && !r.isPlaceholder);
-                      if (firstAlbum) selectReleaseCover(firstAlbum);
-                    }}
-                    className="rounded-full bg-[#FACC15] px-5 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
-                  >
-                    7665 ALBUM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const switchAlbum = releases.find((r) => r.id === 'release-switch');
-                      if (switchAlbum) selectReleaseCover(switchAlbum);
-                    }}
-                    className="rounded-full border border-white/20 px-5 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#F4F3EF] hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer"
-                  >
-                    SWITCH ALBUM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const epRel = releases.find((r) => r.releaseType === 'EP' && !r.isPlaceholder);
-                      if (epRel) selectReleaseCover(epRel);
-                    }}
-                    className="rounded-full border border-white/20 px-5 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#F4F3EF] hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer"
-                  >
-                    HRLD EP
-                  </button>
+                  {releases
+                    .filter((r) => !r.isPlaceholder && r.tracks.length > 0)
+                    .slice(0, 3)
+                    .map((release, rIdx) => (
+                      <button
+                        key={release.id}
+                        type="button"
+                        onClick={() => selectReleaseCover(release)}
+                        className={
+                          rIdx === 0
+                            ? 'rounded-full bg-[#FACC15] px-5 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer'
+                            : 'rounded-full border border-white/20 px-5 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#F4F3EF] hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer'
+                        }
+                      >
+                        {release.title}
+                      </button>
+                    ))}
                 </div>
               </div>
             ) : (
@@ -644,7 +593,7 @@ export const Album7665Section: React.FC<{
 
                 {/* Streaming Platforms */}
                 <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-                  {STREAMING_LINKS.map((platform) => (
+                  {data.streamingLinks.map((platform) => (
                     <a
                       key={platform.label}
                       href={platform.href}

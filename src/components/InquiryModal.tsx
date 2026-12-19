@@ -13,6 +13,7 @@ import {
   MapPin,
   Loader2,
 } from 'lucide-react';
+import { usePortfolio } from '../context/PortfolioContext';
 
 export type InquiryKind = 'event' | 'collab' | 'sync' | 'press';
 
@@ -24,13 +25,8 @@ const INQUIRY_OPTIONS: { id: InquiryKind; label: string }[] = [
 ];
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-const MANAGEMENT_EMAIL = 'haroldvicada72@gmail.com';
-// On desktop, facebook.com/messages/t shares the user's logged-in Facebook session (avoids messenger.com's separate login wall); on mobile, m.me opens the Messenger app directly
 const isMobileDevice =
   typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const MESSENGER_URL = isMobileDevice
-  ? 'https://m.me/HRLDVICADA1111'
-  : 'https://www.facebook.com/messages/t/100029049523343/';
 const FORMSUBMIT_AJAX_URL = 'https://formsubmit.co/ajax/2864737c9e34869531d40bafa79745a3';
 const WEB3FORMS_API_URL = 'https://api.web3forms.com/submit';
 const WEB3FORMS_ACCESS_KEY = (
@@ -334,6 +330,12 @@ interface InquiryModalProps {
 }
 
 export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) => {
+  const { data } = usePortfolio();
+  const managementEmail = data.booking.managementEmail;
+  const messengerUrl = isMobileDevice
+    ? data.booking.messengerMobileUrl
+    : data.booking.messengerDesktopUrl;
+
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const submitInFlightRef = useRef(false);
 
@@ -564,7 +566,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
   const buildMailtoHref = () => {
     const trimmedLoc = locationOrOrg.trim();
     const subject = `[HRLD VICADA] ${kindLabel} — ${name.trim()}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
-    return `mailto:${MANAGEMENT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+    return `mailto:${managementEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       buildBrief()
     )}`;
   };
@@ -676,7 +678,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
       }
 
       setSubmitError(
-        `Could not send right now. Try again in a moment, or email ${MANAGEMENT_EMAIL} directly.`
+        `Could not send right now. Try again in a moment, or email ${managementEmail} directly.`
       );
     } finally {
       submitInFlightRef.current = false;
@@ -708,10 +710,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
       <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <h1 id="inquiry-modal-title" className="font-poster text-3xl sm:text-4xl tracking-wide text-[#FACC15]">
-            BOOKING &amp; INQUIRIES
+            {data.booking.modalTitle}
           </h1>
           <p className="mt-1 text-sm text-white/70">
-            Shows, features, sync, or press — lock in a date and drop the details below.
+            {data.booking.modalSubtitle}
           </p>
         </div>
 
@@ -760,7 +762,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
             </button>
 
             <a
-              href={MESSENGER_URL}
+              href={messengerUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-[#22C55E]/45 bg-[#0D4F2B] px-6 py-3 text-xs font-bold text-[#FACC15] hover:bg-[#16A34A] hover:text-[#0B0C0E] transition-colors"
@@ -1216,9 +1218,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex flex-wrap items-center gap-3 font-mono-tech text-xs text-white/50">
-                <span>Direct: {MANAGEMENT_EMAIL}</span>
+                <span>Direct: {managementEmail}</span>
                 <a
-                  href={MESSENGER_URL}
+                  href={messengerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/35 bg-[#0D4F2B]/55 px-3 py-1 text-[11px] font-semibold text-[#FACC15] hover:border-[#FACC15] hover:bg-[#0D4F2B] transition-colors"

@@ -1,0 +1,576 @@
+{
+  "site": {
+    "preloader": {
+      "coreText": "Sculpting the entrance & lighting...",
+      "imagesText": "Preparing covers & opening artwork...",
+      "musicText": "Cueing opening track & sound...",
+      "clipsText": "Opening the gate...",
+      "soundOnLabel": "Sound On",
+      "enterMutedLabel": "Enter Muted"
+    },
+    "nav": {
+      "logoSrc": "/Typography%20Art/hrld-gothic-yellow.png",
+      "releasesLabel": "RELEASES",
+      "liveMvsLabel": "LIVE & MVs",
+      "stickerWallLabel": "STICKER WALL",
+      "galleryLabel": "GALLERY",
+      "bookingCtaLabel": "Booking & Inquiries"
+    },
+    "hero": {
+      "logoSrc": "/Typography%20Art/hrld-bubble-brand.png",
+      "headlineLine1": "Straight out of CDO.",
+      "headlineLine2": "Built from concrete & gold.",
+      "subtitlePrefix": "Turn up the ",
+      "subtitleHighlight": "7665 ALBUM",
+      "subtitleSuffix": " or step inside the late-night visual sessions.",
+      "storyCtaLabel": "How I Became an Artist",
+      "featuredTitle": "7665 ALBUM",
+      "featuredSubtitle": "7 TRACKS OUT NOW",
+      "featuredImage": "/Artist/16.jpg",
+      "featuredImageAlt": "Hrld Vicada in yellow jersey for 7665 Album",
+      "backdropVideo": "/Artist/Artist%20Video%201.mp4",
+      "backdropPoster": "/Artist/13.jpg"
+    },
+    "releasesSection": {
+      "sectionTitle": "RELEASES",
+      "albumTabLabel": "ALBUM",
+      "epTabLabel": "EP",
+      "singleTabLabel": "SINGLE"
+    },
+    "visualsSection": {
+      "sectionTitle": "PERFORMANCE & MVs",
+      "voidTag": "CDO 9000 // REELS",
+      "allTabLabel": "ALL",
+      "mvTabLabel": "MV CLIP",
+      "liveTabLabel": "LIVE PERFORMANCE"
+    },
+    "stickerWallSection": {
+      "sectionTitle": "THE STICKER WALL",
+      "helperText": "Drag any slap to rearrange, or double-click album stickers to play.",
+      "resetButtonLabel": "RESET WALL",
+      "bgHeadlineLine1": "HRLD VICADA",
+      "bgHeadlineLine2": "CDO 9000",
+      "bgTagline": "STREET ARCHIVE"
+    },
+    "gallerySection": {
+      "sectionTitle": "PRESS & STREET FRAMES",
+      "subtitle": "Late-night flash portraits and CDO studio sessions. Tap any frame to inspect full size."
+    },
+    "footer": {
+      "headline": "Hit up Hrld Vicada.",
+      "subtitle": "Got a show, feature, brand idea, or press question? Drop a line and let's talk.",
+      "bookingCtaLabel": "Booking & Inquiries",
+      "logoSrc": "/Typography%20Art/hrld-bubble-diecut.png",
+      "copyrightName": "HRLD VICADA"
+    }
+  },
+  "marquee": {
+    "dividerIconSrc": "/Typography%20Art/hrld-bubble-gate.png",
+    "items": [
+      { "text": "7665 ALBUM OUT NOW", "variant": "solid" },
+      { "text": "CDO 9000", "variant": "mono" },
+      { "text": "BULLET SPRAY", "variant": "outline" },
+      { "text": "BUHATA BA", "variant": "solid" },
+      { "text": "LAB U LAB", "variant": "gold" },
+      { "text": "GIKAN NI LORD", "variant": "outline" },
+      { "text": "PLAYA ONE", "variant": "solid" },
+      { "text": "CONCRETE & GOLD", "variant": "mono" }
+    ]
+  },
+  "booking": {
+    "managementEmail": "haroldvicada72@gmail.com",
+    "messengerMobileUrl": "https://m.me/HRLDVICADA1111",
+    "messengerDesktopUrl": "https://www.facebook.com/messages/t/100029049523343/",
+    "modalTitle": "BOOKING & INQUIRIES",
+    "modalSubtitle": "Shows, features, sync, or press — lock in a date and drop the details below."
+  },
+  "streamingLinks": [
+    {
+      "label": "SPOTIFY",
+      "split": ["SP", "OTIFY"],
+      "href": "https://open.spotify.com/artist/7xFKpb6C0ucgtBkfyKF4Mj?si=cN3r-_LkRLC3AMFvN56cZQ"
+    },
+    {
+      "label": "APPLE MUSIC",
+      "split": ["APP", "LE"],
+      "href": "https://music.apple.com/us/artist/hrld-vicada/1763224500"
+    },
+    {
+      "label": "YOUTUBE",
+      "split": ["YOUT", "UBE"],
+      "href": "https://www.youtube.com/@HRLDVICADA"
+    },
+    {
+      "label": "SOUNDCLOUD",
+      "split": ["SOUND", "CLOUD"],
+      "href": "https://on.soundcloud.com/fTFnfc6tZuXZeeMUHR"
+    }
+  ],
+  "releases": [
+    {
+      "id": "release-7665",
+      "title": "7665",
+      "releaseType": "ALBUM",
+      "albumKey": "7665 ALBUM",
+      "coverSrc": "/Albums/7665%20ALBUM/7665%20Cover%20Art.PNG",
+      "coverPos": "object-center"
+    },
+    {
+      "id": "release-switch",
+      "title": "SWITCH",
+      "releaseType": "ALBUM",
+      "albumKey": "SWITCH ALBUM",
+      "coverSrc": "/Albums/Switch/Switch%20Cover%20Art.PNG",
+      "coverPos": "object-center"
+    },
+    {
+      "id": "release-ep",
+      "title": "HRLD EP",
+      "releaseType": "EP",
+      "albumKey": "HRLD EP",
+      "coverSrc": "/EP/EP%20Cover%20Art.PNG",
+      "coverPos": "object-center"
+    }
+  ],
+  "placeholderReleases": [
+    { "id": "ph-s1", "title": "SINGLE 01", "releaseType": "SINGLE", "albumKey": "", "coverSrc": "/Artist/14.jpg", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "S01" },
+    { "id": "ph-a3", "title": "ALBUM 03", "releaseType": "ALBUM", "albumKey": "", "coverSrc": "/Artist/16.jpg", "coverPos": "object-[50%_68%]", "isPlaceholder": true, "slotCode": "LP3" },
+    { "id": "ph-e2", "title": "EP 02", "releaseType": "EP", "albumKey": "", "coverSrc": "/Artist/15.jpg", "coverPos": "object-[50%_70%]", "isPlaceholder": true, "slotCode": "EP2" },
+    { "id": "ph-s2", "title": "SINGLE 02", "releaseType": "SINGLE", "albumKey": "", "coverSrc": "/Artist/17.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "S02" },
+    { "id": "ph-s3", "title": "SINGLE 03", "releaseType": "SINGLE", "albumKey": "", "coverSrc": "/Artist/18.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "S03" },
+    { "id": "ph-a4", "title": "ALBUM 04", "releaseType": "ALBUM", "albumKey": "", "coverSrc": "/Artist/19.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "LP4" },
+    { "id": "ph-e3", "title": "EP 03", "releaseType": "EP", "albumKey": "", "coverSrc": "/Artist/20.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "EP3" },
+    { "id": "ph-s4", "title": "SINGLE 04", "releaseType": "SINGLE", "albumKey": "", "coverSrc": "/Artist/7.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "S04" },
+    { "id": "ph-s5", "title": "SINGLE 05", "releaseType": "SINGLE", "albumKey": "", "coverSrc": "/Artist/11.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "S05" },
+    { "id": "ph-a5", "title": "ALBUM 05", "releaseType": "ALBUM", "albumKey": "", "coverSrc": "/Artist/5.webp", "coverPos": "object-center", "isPlaceholder": true, "slotCode": "LP5" }
+  ],
+  "tracks": {
+    "album7665": [
+      {
+        "id": "buhata-ba",
+        "number": "01",
+        "title": "BUHATA BA",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/BUHATA%20BA.mp3",
+        "duration": "3:28",
+        "vibe": "Street Anthem, Heavy 808",
+        "bpm": "140 BPM"
+      },
+      {
+        "id": "butangig-tubig",
+        "number": "02",
+        "title": "BUTANGIG TUBIG",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/BUTANGIG%20TUBIG.mp3",
+        "duration": "3:05",
+        "vibe": "CDO Bounce",
+        "bpm": "132 BPM"
+      },
+      {
+        "id": "dali-dali",
+        "number": "03",
+        "title": "DALI - DALI",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/DALI%20-%20DALI.mp3",
+        "duration": "1:40",
+        "vibe": "Fast Cadence, Tight Pocket",
+        "bpm": "146 BPM"
+      },
+      {
+        "id": "gikan-ni-lord",
+        "number": "04",
+        "title": "GIKAN NI LORD",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/GIKAN%20NI%20LORD.mp3",
+        "duration": "2:15",
+        "vibe": "Soulful Trap Testimony",
+        "bpm": "124 BPM"
+      },
+      {
+        "id": "halugon-tika",
+        "number": "05",
+        "title": "HALUGON TIKA",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/HALUGON%20TIKA.mp3",
+        "duration": "2:05",
+        "vibe": "Late Night Melodic Rap",
+        "bpm": "118 BPM"
+      },
+      {
+        "id": "new-page",
+        "number": "06",
+        "title": "NEW PAGE",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/NEW%20PAGE.mp3",
+        "duration": "2:16",
+        "vibe": "Crisp Drums, Introspective",
+        "bpm": "128 BPM"
+      },
+      {
+        "id": "playa-one",
+        "number": "07",
+        "title": "PLAYA ONE",
+        "album": "7665 ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/7665%20ALBUM/PLAYA%20ONE.mp3",
+        "duration": "1:54",
+        "vibe": "Mindanao Night Cruise",
+        "bpm": "105 BPM"
+      }
+    ],
+    "switchAlbum": [
+      {
+        "id": "bullet-spray",
+        "number": "01",
+        "title": "BULLET SPRAY",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/Bullet%20Spray.mp3",
+        "duration": "1:40",
+        "vibe": "Switch Album, Heavy Spray",
+        "bpm": "140 BPM"
+      },
+      {
+        "id": "diko-mingawon",
+        "number": "02",
+        "title": "DIKO MINGAWON",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/DIKO%20MINGAWON.mp3",
+        "duration": "1:49",
+        "vibe": "Switch Album, Cold Bounce",
+        "bpm": "132 BPM"
+      },
+      {
+        "id": "ez4u",
+        "number": "03",
+        "title": "EZ4U",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/EZ4U.mp3",
+        "duration": "2:39",
+        "vibe": "Switch Album, Effortless Flow",
+        "bpm": "126 BPM"
+      },
+      {
+        "id": "favorite-snack",
+        "number": "04",
+        "title": "FAVORITE SNACK",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/Favorite%20Snack.mp3",
+        "duration": "2:17",
+        "vibe": "Switch Album, Late Groove",
+        "bpm": "122 BPM"
+      },
+      {
+        "id": "moning-isa",
+        "number": "05",
+        "title": "MONING ISA",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/Moning%20Isa.mp3",
+        "duration": "2:08",
+        "vibe": "Switch Album, Street Swing",
+        "bpm": "128 BPM"
+      },
+      {
+        "id": "ngano-man",
+        "number": "06",
+        "title": "NGANO MAN",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/NGANO%20MAN.mp3",
+        "duration": "2:25",
+        "vibe": "Switch Album, Street Reflection",
+        "bpm": "120 BPM"
+      },
+      {
+        "id": "quit-smoking",
+        "number": "07",
+        "title": "QUIT SMOKING",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/QUIT%20SMOKING.mp3",
+        "duration": "1:54",
+        "vibe": "Switch Album, Raw Cadence",
+        "bpm": "134 BPM"
+      },
+      {
+        "id": "real-ones",
+        "number": "08",
+        "title": "REAL ONES",
+        "album": "SWITCH ALBUM",
+        "releaseType": "ALBUM",
+        "src": "/Albums/Switch/REAL%20ONES.mp3",
+        "duration": "2:25",
+        "vibe": "Switch Album, Day One Anthem",
+        "bpm": "124 BPM"
+      }
+    ],
+    "ep": [
+      {
+        "id": "di-na-ikaw",
+        "number": "01",
+        "title": "DI NA IKAW",
+        "album": "HRLD EP",
+        "releaseType": "EP",
+        "src": "/EP/DI%20NA%20IKAW.mp3",
+        "duration": "3:02",
+        "vibe": "Cold Monochrome Vocal Delivery",
+        "bpm": "122 BPM"
+      },
+      {
+        "id": "lost-forever",
+        "number": "02",
+        "title": "LOST FOREVER",
+        "album": "HRLD EP",
+        "releaseType": "EP",
+        "src": "/EP/LOST%20FOREVER.mp3",
+        "duration": "2:58",
+        "vibe": "Heavy Low-End Atmosphere",
+        "bpm": "116 BPM"
+      },
+      {
+        "id": "midnyt",
+        "number": "03",
+        "title": "MIDNYT",
+        "album": "HRLD EP",
+        "releaseType": "EP",
+        "src": "/EP/MIDNYT.mp3",
+        "duration": "2:13",
+        "vibe": "After-Hours Underground Cut",
+        "bpm": "128 BPM"
+      },
+      {
+        "id": "nara-nimo",
+        "number": "04",
+        "title": "NARA NIMO",
+        "album": "HRLD EP",
+        "releaseType": "EP",
+        "src": "/EP/NARA%20NIMO.mp3",
+        "duration": "3:03",
+        "vibe": "Sparse Drums, Raw Confessional",
+        "bpm": "114 BPM"
+      }
+    ],
+    "singles": []
+  },
+  "videos": [
+    {
+      "id": "mv-buhata-ba",
+      "code": "MV 01",
+      "title": "BUHATA BA",
+      "category": "MV CLIP",
+      "src": "/mv-clips/buhata-ba-clip.mp4",
+      "poster": "/mv-clips/buhata-ba-clip.jpg",
+      "note": "String-lit backyard night visuals and heavy 808 energy off the 7665 centerpiece."
+    },
+    {
+      "id": "mv-pasundayag",
+      "code": "MV 02",
+      "title": "PASUNDAYAG",
+      "category": "MV CLIP",
+      "src": "/mv-clips/pasundayag-clip.mp4",
+      "poster": "/mv-clips/pasundayag-clip.jpg",
+      "note": "Open-road court frames shot in raw daylight across Mindanao’s backroads."
+    },
+    {
+      "id": "mv-red-eyes",
+      "code": "MV 03",
+      "title": "RED EYES",
+      "category": "MV CLIP",
+      "src": "/mv-clips/red-eyes-clip.mp4",
+      "poster": "/mv-clips/red-eyes-clip.jpg",
+      "note": "Emerald pitch frames, gold #10 jersey, and masked pressure under wide overcast skies."
+    },
+    {
+      "id": "mv-may-gali-kabalo-ka",
+      "code": "MV 04",
+      "title": "MAY GALI KABALO KA",
+      "category": "MV CLIP",
+      "src": "/mv-clips/may-gali-kabalo-ka-clip.mp4",
+      "poster": "/mv-clips/may-gali-kabalo-ka-clip.jpg",
+      "note": "Stark industrial plant choreography and desaturated concrete grit in motion."
+    },
+    {
+      "id": "mv-take-off",
+      "code": "MV 05",
+      "title": "TAKE OFF",
+      "category": "MV CLIP",
+      "src": "/mv-clips/take-off-clip.mp4",
+      "poster": "/mv-clips/take-off-clip.jpg",
+      "note": "Dense palm trails and steady emerald visuals matching Take Off’s relentless climb."
+    },
+    {
+      "id": "mv-di-gaka-lahi",
+      "code": "MV 06",
+      "title": "DI GAKA LAHI",
+      "category": "MV CLIP",
+      "src": "/mv-clips/di-gaka-lahi-clip.mp4",
+      "poster": "/mv-clips/di-gaka-lahi-clip.jpg",
+      "note": "Low-lit room confessionals and glowing Bisaya hooks in late-night shadow."
+    },
+    {
+      "id": "mv-check",
+      "code": "MV 07",
+      "title": "CHECK",
+      "category": "MV CLIP",
+      "src": "/mv-clips/timeline-1-clip.mp4",
+      "poster": "/mv-clips/timeline-1-clip.jpg",
+      "note": "Sun-bleached block visuals and sharp street cadence for the Check music video."
+    },
+    {
+      "id": "mv-venom",
+      "code": "MV 08",
+      "title": "VENOM",
+      "category": "MV CLIP",
+      "src": "/mv-clips/0723-clip.mp4",
+      "poster": "/mv-clips/0723-clip.jpg",
+      "note": "Highland ridge cyphers and relentless pace driven by Venom’s cold momentum."
+    },
+    {
+      "id": "live-1",
+      "code": "LIVE 01",
+      "title": "LIVE STAGE CUT I",
+      "category": "LIVE PERFORMANCE",
+      "src": "/Artist/Artist%20Video%201.mp4",
+      "poster": "/Artist/14.jpg",
+      "note": "Smoke-lit monochrome mic command straight from the Cagayan de Oro stage."
+    },
+    {
+      "id": "live-2",
+      "code": "LIVE 02",
+      "title": "BAR SESSION LIVE II",
+      "category": "LIVE PERFORMANCE",
+      "src": "/Artist/Artist%20Video%202.mp4",
+      "poster": "/Artist/16.jpg",
+      "note": "Close-quarters venue set under crimson stage lights, bar for bar."
+    },
+    {
+      "id": "live-3",
+      "code": "LIVE 03",
+      "title": "LIVE ENERGY III",
+      "category": "LIVE PERFORMANCE",
+      "src": "/Artist/Artist%20Video%203.mp4",
+      "poster": "/Artist/15.jpg",
+      "note": "Front-row crowd pulse and full-crew energy in the underground."
+    }
+  ],
+  "stickers": [
+    { "id": "st-bubble-brand", "label": "HRLD VICADA Graffiti Tag (Brand)", "src": "/Typography%20Art/hrld-bubble-brand.png", "x": 33, "y": 28, "width": 340, "rotate": -6, "zIndex": 18, "trackId": "buhata-ba" },
+    { "id": "st-bubble-white", "label": "HRLD VICADA Original Die-Cut", "src": "/Typography%20Art/hrld-bubble-diecut.png", "x": 4, "y": 6, "width": 285, "rotate": -11, "zIndex": 12 },
+    { "id": "st-gothic-crimson", "label": "HRLD VICADA Gothic Strip", "src": "/Typography%20Art/hrld-gothic-crimson.png", "x": 56, "y": 8, "width": 320, "rotate": 5, "zIndex": 14 },
+    { "id": "st-gothic-yellow", "label": "HRLD VICADA Obsidian Gothic", "src": "/Typography%20Art/hrld-gothic-yellow.png", "x": 24, "y": 68, "width": 290, "rotate": -3, "zIndex": 15 },
+    { "id": "st-7665", "label": "7665 Official LP", "src": "/Typography%20Art/sticker-7665-album.svg", "x": 68, "y": 34, "width": 250, "rotate": 8, "zIndex": 16, "trackId": "new-page" },
+    { "id": "st-cdo", "label": "Cagayan de Oro 9000", "src": "/Typography%20Art/sticker-cdo-9000.svg", "x": 17, "y": 34, "width": 205, "rotate": -14, "zIndex": 11 },
+    { "id": "st-vinyl", "label": "7665 Side A Vinyl", "src": "/Typography%20Art/sticker-vinyl-disc.svg", "x": 81, "y": 54, "width": 200, "rotate": 18, "zIndex": 9, "trackId": "butangig-tubig" },
+    { "id": "st-playa", "label": "Playa One", "src": "/Typography%20Art/sticker-playa-one.svg", "x": 50, "y": 56, "width": 265, "rotate": -7, "zIndex": 17, "trackId": "playa-one" },
+    { "id": "st-buhata", "label": "Buhata Ba Pill", "src": "/Typography%20Art/sticker-buhata-ba.svg", "x": 2, "y": 54, "width": 240, "rotate": 9, "zIndex": 13, "trackId": "buhata-ba" },
+    { "id": "st-ferver", "label": "Ferver Starburst", "src": "/Typography%20Art/sticker-ferver-ep.svg", "x": 41, "y": 4, "width": 190, "rotate": 12, "zIndex": 10 },
+    { "id": "st-cd", "label": "HRLD Demo Hologram CD", "src": "/Typography%20Art/sticker-cd-holo.svg", "x": 27, "y": 12, "width": 180, "rotate": -19, "zIndex": 7, "trackId": "dali-dali" },
+    { "id": "st-gikan", "label": "Gikan Ni Lord", "src": "/Typography%20Art/sticker-gikan-ni-lord.svg", "x": 56, "y": 66, "width": 235, "rotate": 6, "zIndex": 14, "trackId": "gikan-ni-lord" },
+    { "id": "st-advisory", "label": "CDO Advisory Raw Bars", "src": "/Typography%20Art/sticker-advisory.svg", "x": 80, "y": 8, "width": 195, "rotate": -8, "zIndex": 8 },
+    { "id": "st-midnytd", "label": "Midnytd After Hours", "src": "/Typography%20Art/sticker-midnytd.svg", "x": 4, "y": 71, "width": 235, "rotate": -4, "zIndex": 12 },
+    { "id": "st-crown", "label": "HRLD Spray Crown", "src": "/Typography%20Art/sticker-crown-spray.svg", "x": 52, "y": 22, "width": 165, "rotate": 15, "zIndex": 9 },
+    { "id": "st-lost", "label": "Lost Forever", "src": "/Typography%20Art/sticker-lost-forever.svg", "x": 74, "y": 72, "width": 225, "rotate": -9, "zIndex": 11 },
+    { "id": "st-dina", "label": "Di Na Ikaw", "src": "/Typography%20Art/sticker-di-na-ikaw.svg", "x": 39, "y": 48, "width": 220, "rotate": 4, "zIndex": 8 },
+    { "id": "st-mindanao", "label": "North Mindanao Underground Rap", "src": "/Typography%20Art/sticker-mindanao.svg", "x": 13, "y": 20, "width": 240, "rotate": 7, "zIndex": 6, "trackId": "halugon-tika" },
+    { "id": "st-mind-grind", "label": "Mind Your Own Grind CDO", "src": "/Typography%20Art/sticker-mind-grind.svg", "x": 6, "y": 5, "width": 205, "rotate": -9, "zIndex": 18, "trackId": "buhata-ba" },
+    { "id": "st-hrld-sessions", "label": "HRLD Sessions 7665", "src": "/Typography%20Art/sticker-hrld-sessions.svg", "x": 34, "y": 23, "width": 215, "rotate": -6, "zIndex": 19, "trackId": "new-page" },
+    { "id": "st-dbc-park", "label": "DBC Park Balubal CDO", "src": "/Typography%20Art/sticker-dbc-park.svg", "x": 78, "y": 28, "width": 190, "rotate": 11, "zIndex": 15 },
+    { "id": "st-cdo-badge", "label": "CDO Balubal Expeditions", "src": "/Typography%20Art/sticker-cdo-badge.svg", "x": 10, "y": 44, "width": 155, "rotate": -12, "zIndex": 20 },
+    { "id": "st-hrld-stripes", "label": "HRLD Retro Stripes", "src": "/Typography%20Art/sticker-hrld-stripes.svg", "x": 56, "y": 38, "width": 150, "rotate": 5, "zIndex": 21 },
+    { "id": "st-labulab-corp", "label": "LAB U LAB Corporation 7665", "src": "/Typography%20Art/sticker-labulab-corp.svg", "x": 19, "y": 53, "width": 215, "rotate": -8, "zIndex": 16, "trackId": "gikan-ni-lord" },
+    { "id": "st-ferver-canyon", "label": "Ferver Canyon CDO 9000", "src": "/Typography%20Art/sticker-ferver-canyon.svg", "x": 45, "y": 32, "width": 180, "rotate": -4, "zIndex": 17 },
+    { "id": "st-soundwave-surf", "label": "Soundwave Surf Club CDO", "src": "/Typography%20Art/sticker-soundwave-surf.svg", "x": 64, "y": 50, "width": 230, "rotate": 8, "zIndex": 22, "trackId": "bullet-spray" },
+    { "id": "st-street-trek", "label": "Street Trek CDO", "src": "/Typography%20Art/sticker-street-trek.svg", "x": 34, "y": 66, "width": 195, "rotate": 3, "zIndex": 20, "trackId": "halugon-tika" },
+    { "id": "st-vicada-clouds", "label": "Vicada Dreamin In The Clouds", "src": "/Typography%20Art/sticker-vicada-clouds.svg", "x": 59, "y": 74, "width": 235, "rotate": -5, "zIndex": 21, "trackId": "playa-one" }
+  ],
+  "gallery": [
+    { "id": "p16", "src": "/Artist/16.jpg", "caption": "Yellow & Emerald, Hiatus Session CDO", "span": "md:col-span-5 md:row-span-2", "aspect": "aspect-[4/5]", "objectPos": "object-[50%_75%]" },
+    { "id": "p13", "src": "/Artist/13.jpg", "caption": "High-Angle Monochrome, Night Circuit", "span": "md:col-span-4 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p1", "src": "/Artist/1.webp", "caption": "Flash Study I, Braids & Track Jacket", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p3", "src": "/Artist/3.webp", "caption": "Concrete Overhead, 7665 Era", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p15", "src": "/Artist/15.jpg", "caption": "Gold Jersey Study, Industrial Steel", "span": "md:col-span-4 md:row-span-2", "aspect": "aspect-[4/5]", "objectPos": "object-[50%_75%]" },
+    { "id": "p4", "src": "/Artist/4.webp", "caption": "After Midnight, Street Flash", "span": "md:col-span-5 md:row-span-1", "aspect": "aspect-[16/10]" },
+    { "id": "p2", "src": "/Artist/2.webp", "caption": "Raw Portrait II", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p6", "src": "/Artist/6.webp", "caption": "Underground Tape Frame", "span": "md:col-span-4 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p14", "src": "/Artist/14.jpg", "caption": "CDO 9000 Press Frame", "span": "md:col-span-4 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p12", "src": "/Artist/12.jpg", "caption": "Late Session Still", "span": "md:col-span-4 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p17", "src": "/Artist/17.webp", "caption": "Concrete Ruins Session, Laptop & Headphones", "span": "md:col-span-6 md:row-span-1", "aspect": "aspect-[16/9]" },
+    { "id": "p18", "src": "/Artist/18.webp", "caption": "Field Cuts, Studio in the Open", "span": "md:col-span-6 md:row-span-1", "aspect": "aspect-[16/9]" },
+    { "id": "p19", "src": "/Artist/19.webp", "caption": "Pitch Side, Yellow Jersey & DBC Cap", "span": "md:col-span-5 md:row-span-1", "aspect": "aspect-[4/3] md:aspect-auto md:h-full" },
+    { "id": "p20", "src": "/Artist/20.webp", "caption": "DBC Grind Halftone Street Frame", "span": "md:col-span-7 md:row-span-1", "aspect": "aspect-[16/9]" },
+    { "id": "p11", "src": "/Artist/11.webp", "caption": "Zone 8 Live Stage Set, DBC Crew", "span": "md:col-span-6 md:row-span-1", "aspect": "aspect-[4/3]" },
+    { "id": "p7", "src": "/Artist/7.webp", "caption": "Studio Mic & Keys Session, DBC Cap", "span": "md:col-span-6 md:row-span-1", "aspect": "aspect-[4/3]" },
+    { "id": "p5", "src": "/Artist/5.webp", "caption": "Monochrome Table Candid, Cafe Session", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p8", "src": "/Artist/8.webp", "caption": "Lounge Booth Portrait, Yellow Tint", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p9", "src": "/Artist/9.webp", "caption": "Motion Blur Cut, After Hours Booth", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" },
+    { "id": "p10", "src": "/Artist/10.webp", "caption": "Amber Room Corner, Champions Cap", "span": "md:col-span-3 md:row-span-1", "aspect": "aspect-square" }
+  ],
+  "story": {
+    "backLabel": "Back to Home",
+    "headline": "How I became an artist.",
+    "introPrefix": "It started with notebooks and late nights in Cagayan de Oro. No big budget, no industry blueprint. Just putting real life into beats, visuals, and every drop since the ",
+    "introHighlight": "7665 Album",
+    "introSuffix": ".",
+    "featuredTrackId": "new-page",
+    "catalogCtaLabel": "Explore Full Catalog",
+    "heroImage": "/Artist/15.jpg",
+    "heroImageAlt": "Hrld Vicada in gold jersey against industrial steel",
+    "heroImagePos": "object-[50%_72%]",
+    "journeyHeading": "THE JOURNEY",
+    "chapters": [
+      {
+        "title": "Writing on concrete corners.",
+        "body": "Long before there was a studio setup or a press shot, I was filling pages in Cagayan de Oro and testing flows over rough instrumentals. Every verse came straight from the block, late-night rides, and figuring out my own pocket.",
+        "image": "/Artist/13.jpg",
+        "imageAlt": "High-angle monochrome portrait of Hrld Vicada in the night circuit",
+        "trackId": "buhata-ba"
+      },
+      {
+        "title": "Putting faces to the sound.",
+        "body": "With cuts like Di Na Ikaw, Ferver, Lost Forever, and Midnytd, I learned that visuals carry the same weight as the drums. Monochrome frames, low light, and unfiltered vocal takes turned demos into a full world.",
+        "image": "/Artist/4.webp",
+        "imageAlt": "After-midnight street flash portrait of Hrld Vicada",
+        "trackId": "halugon-tika"
+      },
+      {
+        "title": "Locking in 7665 with LAB U LAB.",
+        "body": "The 7665 Album pulled everything together in one place. From heavy 808 energy on Buhata Ba and Butangig Tubig to honest moments on Gikan Ni Lord and New Page, I built it alongside LAB U LAB on our own terms.",
+        "image": "/Artist/16.jpg",
+        "imageAlt": "Hrld Vicada in yellow jersey during CDO studio session",
+        "imagePosition": "object-[50%_72%]",
+        "trackId": "gikan-ni-lord"
+      },
+      {
+        "title": "Switch, Bullet Spray, and what comes next.",
+        "body": "Stepping into Switch with Bullet Spray is about keeping that edge sharp as the room gets bigger. Same crew, same CDO roots, pushing the sound further without watering it down.",
+        "image": "/Artist/14.jpg",
+        "imageAlt": "CDO 9000 press portrait of Hrld Vicada",
+        "trackId": "bullet-spray"
+      }
+    ],
+    "pillars": [
+      {
+        "title": "The Sound",
+        "description": "Bisaya and English cadence built around heavy 808s, tight pockets, and late-night melodies."
+      },
+      {
+        "title": "The Visuals",
+        "description": "Street flash photography, hand-drawn graffiti tags, and dark cinema that mirror the music."
+      },
+      {
+        "title": "Independence",
+        "description": "Made from the ground up with LAB U LAB and CDO collaborators, keeping full control of every drop."
+      }
+    ]
+  }
+}

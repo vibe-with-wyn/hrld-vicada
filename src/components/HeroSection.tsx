@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Pause, ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { DEFAULT_TRACK, STREAMING_LINKS } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { usePortfolio } from '../context/PortfolioContext';
 
 export const HeroSection: React.FC<{
   isGateOpen?: boolean;
@@ -10,6 +10,8 @@ export const HeroSection: React.FC<{
   onPreloadStory?: () => void;
 }> = ({ isGateOpen = false, onOpenStory, onPreloadStory }) => {
   const { currentTrack, isPlaying, playTrack, togglePlay } = useAudioEngine();
+  const { data, defaultTrack } = usePortfolio();
+  const hero = data.site.hero;
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // Respect prefers-reduced-motion and defer hero video playback until SoundGate exits
@@ -43,11 +45,11 @@ export const HeroSection: React.FC<{
           playsInline
           width={1920}
           height={1080}
-          poster="/Artist/13.jpg"
+          poster={hero.backdropPoster}
           preload="none"
           className="h-full w-full object-cover grayscale contrast-125 brightness-[0.46] scale-[1.02]"
         >
-          <source src="/Artist/Artist%20Video%201.mp4" type="video/mp4" />
+          <source src={hero.backdropVideo} type="video/mp4" />
         </video>
 
         {/* Subtle emerald & obsidian vignette so foreground type stays razor-sharp */}
@@ -64,7 +66,7 @@ export const HeroSection: React.FC<{
           className="max-w-3xl"
         >
           <img
-            src="/Typography%20Art/hrld-bubble-brand.png"
+            src={hero.logoSrc}
             alt="Hrld Vicada Graffiti Logo"
             width={340}
             height={185}
@@ -73,13 +75,15 @@ export const HeroSection: React.FC<{
           />
 
           <h1 className="mt-3 font-display text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[0.98] text-[#F4F3EF]">
-            Straight out of CDO.
+            {hero.headlineLine1}
             <br />
-            Built from concrete &amp; gold.
+            {hero.headlineLine2}
           </h1>
 
           <p className="mt-3 max-w-xl text-sm sm:text-base text-white/80 leading-relaxed">
-            Turn up the <strong className="text-[#FACC15] font-semibold">7665 ALBUM</strong> or step inside the late-night visual sessions.
+            {hero.subtitlePrefix}
+            <strong className="text-[#FACC15] font-semibold">{hero.subtitleHighlight}</strong>
+            {hero.subtitleSuffix}
           </p>
 
           {/* Google Antigravity-inspired Dual Pill CTAs adapted to 60/30/10 Hip-Hop Palette */}
@@ -90,13 +94,13 @@ export const HeroSection: React.FC<{
                 if (isPlaying) {
                   togglePlay();
                 } else {
-                  playTrack(currentTrack || DEFAULT_TRACK);
+                  playTrack(currentTrack || defaultTrack);
                 }
               }}
               className="inline-flex items-center gap-2.5 rounded-full bg-[#0D4F2B] border border-[#22C55E]/40 px-6 py-3 text-sm font-bold tracking-wide text-[#F4F3EF] hover:bg-[#16A34A] hover:text-[#0B0C0E] transition-all duration-200 hover:scale-[1.03] cursor-pointer shadow-lg"
             >
               {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
-              <span>{isPlaying ? `Playing ${currentTrack.title}` : `Spin ${currentTrack?.title || DEFAULT_TRACK.title}`}</span>
+              <span>{isPlaying ? `Playing ${currentTrack.title}` : `Spin ${currentTrack?.title || defaultTrack?.title || ''}`}</span>
             </button>
 
             <a
@@ -109,7 +113,7 @@ export const HeroSection: React.FC<{
               }}
               className="group inline-flex items-center gap-2 rounded-full bg-[#13161A]/90 border border-white/20 px-6 py-3 text-sm font-semibold text-[#F4F3EF] backdrop-blur-md hover:border-[#22C55E] hover:bg-[#0D4F2B]/80 transition-colors"
             >
-              <span>How I Became an Artist</span>
+              <span>{hero.storyCtaLabel}</span>
               <ArrowUpRight className="h-4 w-4 text-[#FACC15] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
@@ -120,7 +124,7 @@ export const HeroSection: React.FC<{
       <div className="relative z-10 mx-auto w-full max-w-7xl flex flex-col md:flex-row md:items-end justify-between gap-6">
         {/* alexandracapitanescu.com Split-Word Streaming Links */}
         <ul className="flex flex-col gap-0.5" aria-label="Streaming platforms">
-          {STREAMING_LINKS.map((item) => (
+          {data.streamingLinks.map((item) => (
             <li key={item.label}>
               <a
                 href={item.href}
@@ -146,8 +150,8 @@ export const HeroSection: React.FC<{
         >
           <div className="relative h-28 w-full overflow-hidden">
             <img
-              src="/Artist/16.jpg"
-              alt="Hrld Vicada in yellow jersey for 7665 Album"
+              src={hero.featuredImage}
+              alt={hero.featuredImageAlt}
               width={400}
               height={240}
               className="h-full w-full object-cover object-[50%_68%] transition-transform duration-500 group-hover:scale-105"
@@ -158,10 +162,10 @@ export const HeroSection: React.FC<{
           <div className="p-4 flex items-end justify-between gap-3">
             <div>
               <p className="font-poster text-2xl tracking-wide text-[#F4F3EF] group-hover:text-[#FACC15] transition-colors">
-                7665 ALBUM
+                {hero.featuredTitle}
               </p>
               <p className="font-mono-tech text-xs text-white/60 mt-0.5">
-                7 TRACKS OUT NOW
+                {hero.featuredSubtitle}
               </p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D4F2B] text-[#FACC15] group-hover:bg-[#FACC15] group-hover:text-[#0B0C0E] transition-colors">

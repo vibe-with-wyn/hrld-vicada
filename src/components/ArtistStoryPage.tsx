@@ -1,68 +1,9 @@
 import React from 'react';
 import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { ArrowLeft, Play, Pause, Disc3 } from 'lucide-react';
-import { ALL_TRACKS } from '../data/artistData';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { usePortfolio } from '../context/PortfolioContext';
 import { ScrollMorphBlock } from './ScrollMorphStage';
-
-interface StoryChapter {
-  title: string;
-  body: string;
-  image: string;
-  imageAlt: string;
-  imagePosition?: string;
-  trackId?: string;
-}
-
-const STORY_CHAPTERS: StoryChapter[] = [
-  {
-    title: 'Writing on concrete corners.',
-    body: 'Long before there was a studio setup or a press shot, I was filling pages in Cagayan de Oro and testing flows over rough instrumentals. Every verse came straight from the block, late-night rides, and figuring out my own pocket.',
-    image: '/Artist/13.jpg',
-    imageAlt: 'High-angle monochrome portrait of Hrld Vicada in the night circuit',
-    trackId: 'buhata-ba',
-  },
-  {
-    title: 'Putting faces to the sound.',
-    body: 'With cuts like Di Na Ikaw, Ferver, Lost Forever, and Midnytd, I learned that visuals carry the same weight as the drums. Monochrome frames, low light, and unfiltered vocal takes turned demos into a full world.',
-    image: '/Artist/4.webp',
-    imageAlt: 'After-midnight street flash portrait of Hrld Vicada',
-    trackId: 'halugon-tika',
-  },
-  {
-    title: 'Locking in 7665 with LAB U LAB.',
-    body: 'The 7665 Album pulled everything together in one place. From heavy 808 energy on Buhata Ba and Butangig Tubig to honest moments on Gikan Ni Lord and New Page, I built it alongside LAB U LAB on our own terms.',
-    image: '/Artist/16.jpg',
-    imageAlt: 'Hrld Vicada in yellow jersey during CDO studio session',
-    imagePosition: 'object-[50%_72%]',
-    trackId: 'gikan-ni-lord',
-  },
-  {
-    title: 'Switch, Bullet Spray, and what comes next.',
-    body: 'Stepping into Switch with Bullet Spray is about keeping that edge sharp as the room gets bigger. Same crew, same CDO roots, pushing the sound further without watering it down.',
-    image: '/Artist/14.jpg',
-    imageAlt: 'CDO 9000 press portrait of Hrld Vicada',
-    trackId: 'bullet-spray',
-  },
-];
-
-const CRAFT_PILLARS = [
-  {
-    title: 'The Sound',
-    description:
-      'Bisaya and English cadence built around heavy 808s, tight pockets, and late-night melodies.',
-  },
-  {
-    title: 'The Visuals',
-    description:
-      'Street flash photography, hand-drawn graffiti tags, and dark cinema that mirror the music.',
-  },
-  {
-    title: 'Independence',
-    description:
-      'Made from the ground up with LAB U LAB and CDO collaborators, keeping full control of every drop.',
-  },
-];
 
 const EASE_CURVE = [0.22, 1, 0.36, 1] as const;
 
@@ -72,6 +13,8 @@ interface ArtistStoryPageProps {
 
 export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) => {
   const { currentTrack, isPlaying, playTrack, togglePlay } = useAudioEngine();
+  const { data, allTracks } = usePortfolio();
+  const story = data.story;
   const reduceMotion = Boolean(useReducedMotion());
 
   const { scrollYProgress } = useScroll();
@@ -81,8 +24,11 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
     restDelta: 0.001,
   });
 
+  const featuredTrack =
+    allTracks.find((t) => t.id === story.featuredTrackId) ?? allTracks[0];
+
   const handleTrackToggle = (trackId: string) => {
-    const found = ALL_TRACKS.find((t) => t.id === trackId);
+    const found = allTracks.find((t) => t.id === trackId);
     if (!found) return;
     if (currentTrack.id === found.id) {
       togglePlay();
@@ -117,14 +63,14 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
             className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#13161A] px-4 py-2 text-xs font-semibold tracking-wide text-[#F4F3EF] hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-            <span>Back to Home</span>
+            <span>{story.backLabel}</span>
           </button>
         </div>
 
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7">
             <motion.img
-              src="/Typography%20Art/hrld-bubble-diecut.png"
+              src={data.site.footer.logoSrc}
               alt="Hrld Vicada"
               width={240}
               height={132}
@@ -140,7 +86,7 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
               transition={{ duration: 0.55, delay: 0.08, ease: EASE_CURVE }}
               className="mt-5 font-display text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[0.98] text-[#F4F3EF]"
             >
-              How I became an artist.
+              {story.headline}
             </motion.h1>
 
             <motion.p
@@ -149,8 +95,9 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
               transition={{ duration: 0.55, delay: 0.16, ease: EASE_CURVE }}
               className="mt-5 max-w-xl text-sm sm:text-base text-white/80 leading-relaxed"
             >
-              It started with notebooks and late nights in Cagayan de Oro. No big budget, no industry blueprint. Just putting real life into beats, visuals, and every drop since the{' '}
-              <span className="text-[#FACC15] font-semibold">7665 Album</span>.
+              {story.introPrefix}
+              <span className="text-[#FACC15] font-semibold">{story.introHighlight}</span>
+              {story.introSuffix}
             </motion.p>
 
             <motion.div
@@ -159,20 +106,24 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
               transition={{ duration: 0.5, delay: 0.24, ease: EASE_CURVE }}
               className="mt-7 flex flex-wrap items-center gap-3.5"
             >
-              <button
-                type="button"
-                onClick={() => handleTrackToggle('new-page')}
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#FACC15] px-6 py-3 text-sm font-bold tracking-wide text-[#0B0C0E] hover:scale-[1.03] transition-transform cursor-pointer"
-              >
-                {isPlaying && currentTrack.id === 'new-page' ? (
-                  <Pause className="h-4 w-4 fill-current" />
-                ) : (
-                  <Play className="h-4 w-4 fill-current" />
-                )}
-                <span>
-                  {isPlaying && currentTrack.id === 'new-page' ? 'Playing New Page' : 'Play New Page'}
-                </span>
-              </button>
+              {featuredTrack && (
+                <button
+                  type="button"
+                  onClick={() => handleTrackToggle(featuredTrack.id)}
+                  className="inline-flex items-center gap-2.5 rounded-full bg-[#FACC15] px-6 py-3 text-sm font-bold tracking-wide text-[#0B0C0E] hover:scale-[1.03] transition-transform cursor-pointer"
+                >
+                  {isPlaying && currentTrack.id === featuredTrack.id ? (
+                    <Pause className="h-4 w-4 fill-current" />
+                  ) : (
+                    <Play className="h-4 w-4 fill-current" />
+                  )}
+                  <span>
+                    {isPlaying && currentTrack.id === featuredTrack.id
+                      ? `Playing ${featuredTrack.title}`
+                      : `Play ${featuredTrack.title}`}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -180,7 +131,7 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
                 className="group inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#13161A] px-6 py-3 text-sm font-semibold text-[#F4F3EF] hover:border-[#22C55E] hover:bg-[#0D4F2B]/70 transition-colors cursor-pointer"
               >
                 <Disc3 className="h-4 w-4 text-[#FACC15] transition-transform duration-300 group-hover:rotate-90" />
-                <span>Explore Full Catalog</span>
+                <span>{story.catalogCtaLabel}</span>
               </button>
             </motion.div>
           </div>
@@ -193,11 +144,13 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
           >
             <div className="group relative overflow-hidden rounded-[32px] border border-white/15 bg-[#13161A] aspect-[4/5] shadow-2xl">
               <img
-                src="/Artist/15.jpg"
-                alt="Hrld Vicada in gold jersey against industrial steel"
+                src={story.heroImage}
+                alt={story.heroImageAlt}
                 width={720}
                 height={900}
-                className="h-full w-full object-cover object-[50%_72%] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${
+                  story.heroImagePos ?? 'object-[50%_72%]'
+                }`}
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0C0E]/60 via-transparent to-transparent" />
             </div>
@@ -215,14 +168,14 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
           className="mb-10"
         >
           <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
-            THE JOURNEY
+            {story.journeyHeading}
           </h2>
         </motion.div>
 
         <div className="space-y-6">
-          {STORY_CHAPTERS.map((chapter, idx) => {
+          {story.chapters.map((chapter, idx) => {
             const linkedTrack = chapter.trackId
-              ? ALL_TRACKS.find((t) => t.id === chapter.trackId)
+              ? allTracks.find((t) => t.id === chapter.trackId)
               : undefined;
             const isChapterPlaying = Boolean(linkedTrack && isPlaying && currentTrack.id === linkedTrack.id);
 
@@ -294,7 +247,7 @@ export const ArtistStoryPage: React.FC<ArtistStoryPageProps> = ({ onBackHome }) 
       <section aria-label="Artistic craft" className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 mt-20">
         <ScrollMorphBlock variant="cinema">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {CRAFT_PILLARS.map((pillar, idx) => (
+          {story.pillars.map((pillar, idx) => (
             <motion.div
               key={pillar.title}
               initial={reduceMotion ? false : { opacity: 0, y: 22 }}

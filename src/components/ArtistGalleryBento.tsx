@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { ARTIST_GALLERY, PhotoItem } from '../data/artistData';
+import { PhotoItem } from '../data/catalog';
+import { usePortfolio } from '../context/PortfolioContext';
 import { ScrollMorphBlock } from './ScrollMorphStage';
 
 // Keep Page 1 sized to the original 14-frame bento showcase
@@ -45,7 +46,7 @@ const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => voi
         height={700}
         loading="lazy"
         className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-          item.id === 'p16' || item.id === 'p15' ? 'object-[50%_75%]' : 'object-center'
+          item.objectPos ?? 'object-center'
         }`}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0C0E]/90 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -58,17 +59,19 @@ const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => voi
 };
 
 export const ArtistGalleryBento: React.FC = () => {
+  const { data } = usePortfolio();
+  const gallery = data.gallery;
   const [activePhoto, setActivePhoto] = useState<PhotoItem | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const sectionRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  const totalPages = Math.max(1, Math.ceil(ARTIST_GALLERY.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(gallery.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * PAGE_SIZE;
-  const pagePhotos = ARTIST_GALLERY.slice(startIdx, startIdx + PAGE_SIZE);
-  const rangeStart = ARTIST_GALLERY.length === 0 ? 0 : startIdx + 1;
-  const rangeEnd = Math.min(startIdx + PAGE_SIZE, ARTIST_GALLERY.length);
+  const pagePhotos = gallery.slice(startIdx, startIdx + PAGE_SIZE);
+  const rangeStart = gallery.length === 0 ? 0 : startIdx + 1;
+  const rangeEnd = Math.min(startIdx + PAGE_SIZE, gallery.length);
 
   const handlePageChange = (nextPage: number) => {
     const clamped = Math.max(1, Math.min(totalPages, nextPage));
@@ -118,10 +121,10 @@ export const ArtistGalleryBento: React.FC = () => {
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <h2 className="font-poster text-5xl sm:text-7xl tracking-wide text-[#F4F3EF]">
-              PRESS &amp; STREET FRAMES
+              {data.site.gallerySection.sectionTitle}
             </h2>
             <p className="max-w-md text-sm sm:text-base text-white/70">
-              Late-night flash portraits and CDO studio sessions. Tap any frame to inspect full size.
+              {data.site.gallerySection.subtitle}
             </p>
           </div>
 
@@ -137,7 +140,7 @@ export const ArtistGalleryBento: React.FC = () => {
               className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6"
             >
               <span className="font-mono-tech text-xs tracking-wider text-white/55">
-                SHOWING {rangeStart}–{rangeEnd} OF {ARTIST_GALLERY.length} FRAMES
+                SHOWING {rangeStart}–{rangeEnd} OF {gallery.length} FRAMES
               </span>
 
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#171B22] border border-white/10 p-1.5">

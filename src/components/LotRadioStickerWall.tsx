@@ -8,8 +8,9 @@ import {
   MotionValue,
 } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
-import { ALL_TRACKS, LOT_STICKERS, StickerItem } from '../data/artistData';
+import { StickerItem } from '../data/catalog';
 import { useAudioEngine } from '../context/AudioEngineContext';
+import { usePortfolio } from '../context/PortfolioContext';
 
 const MASK_SIZE = 96;
 
@@ -103,6 +104,7 @@ const ScrollSticker: React.FC<ScrollStickerProps> = ({
         <img
           src={sticker.src}
           alt={sticker.label}
+          crossOrigin={sticker.src.startsWith('http') ? 'anonymous' : undefined}
           decoding="async"
           draggable={false}
           className="w-full h-auto pointer-events-none"
@@ -120,6 +122,8 @@ export const LotRadioStickerWall: React.FC = () => {
   const activeDraggingIdRef = useRef<string | null>(null);
 
   const { playTrack } = useAudioEngine();
+  const { data, allTracks } = usePortfolio();
+  const stickers = data.stickers;
   const reduceMotion = Boolean(useReducedMotion());
 
   const { scrollYProgress } = useScroll({
@@ -137,9 +141,20 @@ export const LotRadioStickerWall: React.FC = () => {
 
   const [wallKey, setWallKey] = useState(0);
   const [zMap, setZMap] = useState<Record<string, number>>(() =>
-    Object.fromEntries(LOT_STICKERS.map((s) => [s.id, s.zIndex]))
+    Object.fromEntries(stickers.map((s) => [s.id, s.zIndex]))
   );
   const [topZ, setTopZ] = useState(30);
+
+  // Keep zMap populated for newly added stickers edited in the portal
+  useEffect(() => {
+    setZMap((prev) => {
+      const next = { ...prev };
+      stickers.forEach((s) => {
+        if (next[s.id] === undefined) next[s.id] = s.zIndex;
+      });
+      return next;
+    });
+  }, [stickers]);
 
   // Build 96x96 pixel alpha masks once per sticker so transparent corners pass clicks through
   // without using clip-path (which avoids any clipped shadow box artifact)
@@ -151,18 +166,25 @@ export const LotRadioStickerWall: React.FC = () => {
     const ctx = offscreen.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    LOT_STICKERS.forEach((sticker) => {
+    stickers.forEach((sticker) => {
       const img = new Image();
+      if (sticker.src.startsWith('http')) {
+        img.crossOrigin = 'anonymous';
+      }
       img.onload = () => {
         if (cancelled) return;
-        ctx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
-        ctx.drawImage(img, 0, 0, MASK_SIZE, MASK_SIZE);
-        const data = ctx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
-        const mask = new Uint8Array(MASK_SIZE * MASK_SIZE);
-        for (let i = 0; i < mask.length; i++) {
-          mask[i] = data[i * 4 + 3] > 20 ? 1 : 0;
+        try {
+          ctx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
+          ctx.drawImage(img, 0, 0, MASK_SIZE, MASK_SIZE);
+          const data = ctx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
+          const mask = new Uint8Array(MASK_SIZE * MASK_SIZE);
+          for (let i = 0; i < mask.length; i++) {
+            mask[i] = data[i * 4 + 3] > 20 ? 1 : 0;
+          }
+          alphaMasksRef.current[sticker.id] = mask;
+        } catch {
+          // Cross-origin fallback: allow bounding box dragging
         }
-        alphaMasksRef.current[sticker.id] = mask;
       };
       img.src = sticker.src;
     });
@@ -170,13 +192,13 @@ export const LotRadioStickerWall: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [stickers]);
 
   const updateStickerHitMaskAtPoint = (clientX: number, clientY: number) => {
     // Keep all stickers interactive while an active drag is in progress
     if (activeDraggingIdRef.current) return;
 
-    for (const sticker of LOT_STICKERS) {
+    for (const sticker of stickers) {
       const el = dragElsRef.current[sticker.id];
       const mask = alphaMasksRef.current[sticker.id];
       if (!el || !mask) continue;
@@ -233,7 +255,7 @@ export const LotRadioStickerWall: React.FC = () => {
 
   const handleDoubleAction = (sticker: StickerItem) => {
     if (!sticker.trackId) return;
-    const found = ALL_TRACKS.find((t) => t.id === sticker.trackId);
+    const found = allTracks.find((t) => t.id === sticker.trackId);
     if (found) {
       playTrack(found);
     }
@@ -241,7 +263,7 @@ export const LotRadioStickerWall: React.FC = () => {
 
   const resetWall = () => {
     activeDraggingIdRef.current = null;
-    setZMap(Object.fromEntries(LOT_STICKERS.map((s) => [s.id, s.zIndex])));
+    setZMap(Object.fromEntries(stickers.map((s) => [s.id, s.zIndex])));
     setTopZ(30);
     setWallKey((k) => k + 1);
   };
@@ -256,12 +278,12 @@ export const LotRadioStickerWall: React.FC = () => {
         {/* Top Bar */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
           <h2 className="font-poster text-4xl sm:text-5xl tracking-wide text-[#0B0C0E]">
-            THE STICKER WALL
+            {data.site.stickerWallSection.sectionTitle}
           </h2>
 
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs sm:text-sm font-medium text-[#0B0C0E]/75">
-              Drag any slap to rearrange, or double-click album stickers to play.
+              {data.site.stickerWallSection.helperText}
             </p>
             <button
               type="button"
@@ -269,7 +291,7 @@ export const LotRadioStickerWall: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-full bg-[#0B0C0E] px-4 py-2 font-mono-tech text-xs font-bold text-[#F4F3EF] hover:bg-[#0D4F2B] hover:text-[#FACC15] transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>RESET WALL</span>
+              <span>{data.site.stickerWallSection.resetButtonLabel}</span>
             </button>
           </div>
         </div>
@@ -300,21 +322,21 @@ export const LotRadioStickerWall: React.FC = () => {
             className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6"
           >
             <p className="font-poster text-5xl sm:text-7xl md:text-8xl leading-[0.9] tracking-tight text-[#0B0C0E]">
-              HRLD VICADA
+              {data.site.stickerWallSection.bgHeadlineLine1}
               <br />
-              CDO 9000
+              {data.site.stickerWallSection.bgHeadlineLine2}
             </p>
             <p className="mt-3 font-mono-tech text-xs sm:text-sm tracking-[0.22em] text-[#0B0C0E]/65">
-              STREET ARCHIVE
+              {data.site.stickerWallSection.bgTagline}
             </p>
           </div>
 
-          {LOT_STICKERS.map((sticker, index) => (
+          {stickers.map((sticker, index) => (
             <ScrollSticker
               key={sticker.id}
               sticker={sticker}
               index={index}
-              total={LOT_STICKERS.length}
+              total={stickers.length}
               scrollYProgress={smoothScrollProgress}
               containerRef={containerRef}
               zIndex={zMap[sticker.id] ?? sticker.zIndex}

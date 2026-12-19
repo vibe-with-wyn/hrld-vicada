@@ -45,8 +45,9 @@ function isMediaPath(pathname) {
     pathname.startsWith('/mv-clips/') ||
     pathname.startsWith('/Typography Art/') ||
     pathname.startsWith('/Typography%20Art/') ||
+    pathname.startsWith('/uploads/') ||
     pathname.startsWith('/sfx/') ||
-    /\.(mp3|mp4|webm|webp|png|jpg|jpeg|svg|bin|woff2)$/i.test(pathname)
+    /\.(mp3|mp4|webm|webp|png|jpg|jpeg|svg|bin|woff2|wav|ogg|m4a|aac)$/i.test(pathname)
   );
 }
 
@@ -135,7 +136,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Cache Vercel Blob public media (tracks, covers, portraits, MVs, stickers)
+  if (url.hostname.endsWith('.public.blob.vercel-storage.com')) {
+    event.respondWith(cacheFirst(request, MEDIA_CACHE));
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept portal API endpoints
+  if (url.pathname.startsWith('/api/')) return;
 
   // Always network-first for HTML page navigations & sw.js itself
   if (request.mode === 'navigate' || url.pathname === '/index.html' || url.pathname === '/sw.js') {

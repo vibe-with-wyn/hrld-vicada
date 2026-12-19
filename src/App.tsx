@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AudioEngineProvider } from './context/AudioEngineContext';
+import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 import { SoundGate } from './components/SoundGate';
 import { preloadAndCacheAllResources, PreloadProgress } from './utils/resourcePreloader';
 import { NavbarAndLiveBar } from './components/NavbarAndLiveBar';
@@ -21,21 +22,35 @@ import {
 const loadArtistStoryPage = () =>
   import('./components/ArtistStoryPage').then((m) => ({ default: m.ArtistStoryPage }));
 const ArtistStoryPage = lazy(loadArtistStoryPage);
+const ArtistPortalPage = lazy(() =>
+  import('./components/ArtistPortalPage').then((m) => ({ default: m.ArtistPortalPage }))
+);
 const InquiryModal = lazy(() =>
   import('./components/InquiryModal').then((m) => ({ default: m.InquiryModal }))
 );
 
-type PageRoute = 'home' | 'story';
+type PageRoute = 'home' | 'story' | 'portal';
 
 function readRouteFromLocation(): PageRoute {
   if (typeof window === 'undefined') return 'home';
-  return window.location.hash === '#/story' || window.location.pathname === '/story'
-    ? 'story'
-    : 'home';
+  const { hash, pathname } = window.location;
+  if (
+    hash === '#/portal' ||
+    hash === '#/admin' ||
+    pathname === '/portal' ||
+    pathname === '/admin'
+  ) {
+    return 'portal';
+  }
+  if (hash === '#/story' || pathname === '/story') {
+    return 'story';
+  }
+  return 'home';
 }
 
-export const App: React.FC = () => {
-  const [gateOpen, setGateOpen] = useState(true);
+const AppContent: React.FC = () => {
+  const { data, hasDraft, clearPreviewDraft } = usePortfolio();
+  const [gateOpen, setGateOpen] = useState(() => readRouteFromLocation() !== 'portal');
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryMounted, setInquiryMounted] = useState(false);
   const [releaseTab, setReleaseTab] = useState<ReleaseTab>('ALBUM');
@@ -54,12 +69,17 @@ export const App: React.FC = () => {
   });
   const lenisRef = useRef<Lenis | null>(null);
   const pendingScrollRef = useRef<string | null>(null);
+  const initialPortfolioRef = useRef(data);
   const reduceMotion = Boolean(useReducedMotion());
 
-  // Preload and cache all portfolio assets (3D statue, images, audio tracks, and MV clips)
+  // Preload and cache portfolio assets on initial load
   useEffect(() => {
     const controller = new AbortController();
-    void preloadAndCacheAllResources(setPreloadProgress, controller.signal);
+    void preloadAndCacheAllResources(
+      setPreloadProgress,
+      controller.signal,
+      initialPortfolioRef.current
+    );
     return () => controller.abort();
   }, []);
 
@@ -114,6 +134,21 @@ export const App: React.FC = () => {
     setPage('story');
   };
 
+  const openPortalPage = () => {
+    if (window.location.pathname !== '/portal') {
+      window.history.pushState(null, '', '/portal');
+    }
+    pendingScrollRef.current = '#top';
+    setPage('portal');
+  };
+
+  const exitPortalToSite = () => {
+    window.history.pushState(null, '', '/');
+    setGateOpen(false);
+    pendingScrollRef.current = '#top';
+    setPage('home');
+  };
+
   const scrollToTarget = (targetHash?: string, immediate = false) => {
     if (!targetHash || targetHash === '#top') {
       scrollToTop(immediate);
@@ -130,9 +165,9 @@ export const App: React.FC = () => {
   };
 
   const navigateHome = (targetHash?: string) => {
-    const wasStory = page === 'story';
-    if (wasStory) {
-      window.history.pushState(null, '', targetHash || window.location.pathname);
+    if (page !== 'home') {
+      const nextUrl = targetHash ? `/${targetHash}` : '/';
+      window.history.pushState(null, '', nextUrl);
       pendingScrollRef.current = targetHash || '#top';
       setPage('home');
       return;
@@ -152,8 +187,16 @@ export const App: React.FC = () => {
     setInquiryOpen(true);
   };
 
+  if (page === 'portal') {
+    return (
+      <Suspense fallback={<div className="min-h-svh bg-[#0B0C0E]" />}>
+        <ArtistPortalPage onExitPortal={exitPortalToSite} />
+      </Suspense>
+    );
+  }
+
   return (
-    <AudioEngineProvider>
+    <>
       <LaurelCursorFX />
       <SoundGate
         isOpen={gateOpen}
@@ -164,6 +207,28 @@ export const App: React.FC = () => {
         <Suspense fallback={null}>
           <InquiryModal isOpen={inquiryOpen} onClose={() => setInquiryOpen(false)} />
         </Suspense>
+      )}
+
+      {hasDraft && (
+        <div className="fixed bottom-4 right-4 z-50 flex flex-wrap items-center gap-2 rounded-full border border-[#FACC15]/50 bg-[#0B0C0E]/95 px-4 py-2 shadow-2xl backdrop-blur-md">
+          <span className="font-mono-tech text-[11px] font-bold tracking-wider text-[#FACC15]">
+            PREVIEWING DRAFT
+          </span>
+          <button
+            type="button"
+            onClick={openPortalPage}
+            className="rounded-full bg-[#FACC15] px-3 py-1 font-mono-tech text-[10px] font-bold text-[#0B0C0E] hover:bg-[#fde047] cursor-pointer"
+          >
+            RETURN TO PORTAL
+          </button>
+          <button
+            type="button"
+            onClick={clearPreviewDraft}
+            className="rounded-full border border-white/20 px-3 py-1 font-mono-tech text-[10px] text-white/75 hover:text-white cursor-pointer"
+          >
+            DISCARD
+          </button>
+        </div>
       )}
 
       <ScrollMorphProvider>
@@ -227,8 +292,16 @@ export const App: React.FC = () => {
           />
         </div>
       </ScrollMorphProvider>
-    </AudioEngineProvider>
+    </>
   );
 };
+
+export const App: React.FC = () => (
+  <PortfolioProvider>
+    <AudioEngineProvider>
+      <AppContent />
+    </AudioEngineProvider>
+  </PortfolioProvider>
+);
 
 export default App;
