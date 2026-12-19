@@ -183,7 +183,7 @@ export const LiveAndMvsTab: React.FC<{
               <div className="flex items-end gap-2.5">
                 <div className="flex-1">
                   <FieldInput
-                    label="MP4 Video URL"
+                    label="Clip Video URL (16s-30s)"
                     value={video.src}
                     onChange={(v) =>
                       updateVideos(draft.videos.map((x, i) => (i === idx ? { ...x, src: v } : x)))
@@ -195,10 +195,17 @@ export const LiveAndMvsTab: React.FC<{
                   accept="video/mp4,video/*"
                   mode={mode}
                   folder="videos"
+                  posterFolder="video-posters"
                   optimizeImage={false}
                   onError={onError}
-                  onUploaded={(url) =>
-                    updateVideos(draft.videos.map((x, i) => (i === idx ? { ...x, src: url } : x)))
+                  onUploaded={(url, _dur, posterUrl) =>
+                    updateVideos(
+                      draft.videos.map((x, i) =>
+                        i === idx
+                          ? { ...x, src: url, poster: posterUrl || x.poster }
+                          : x
+                      )
+                    )
                   }
                 />
               </div>

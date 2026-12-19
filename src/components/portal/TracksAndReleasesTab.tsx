@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Disc3, Plus } from 'lucide-react';
 import {
   PlaceholderReleaseItem,
   PortfolioData,
@@ -16,14 +16,11 @@ import {
   UploadAssetButton,
 } from './PortalPrimitives';
 
-type TrackGroupKey = keyof PortfolioData['tracks'];
-
-const TRACK_GROUPS: Array<{ key: TrackGroupKey; label: string; defaultAlbum: string; defaultType: ReleaseType }> = [
-  { key: 'album7665', label: '7665 ALBUM', defaultAlbum: '7665 ALBUM', defaultType: 'ALBUM' },
-  { key: 'switchAlbum', label: 'SWITCH ALBUM', defaultAlbum: 'SWITCH ALBUM', defaultType: 'ALBUM' },
-  { key: 'ep', label: 'HRLD EP', defaultAlbum: 'HRLD EP', defaultType: 'EP' },
-  { key: 'singles', label: 'SINGLES', defaultAlbum: 'PASUNDAYAG', defaultType: 'SINGLE' },
-];
+const CORE_COLLECTION_KEYS: Record<string, 'album7665' | 'switchAlbum' | 'ep'> = {
+  '7665 ALBUM': 'album7665',
+  'SWITCH ALBUM': 'switchAlbum',
+  'HRLD EP': 'ep',
+};
 
 function moveItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
   const target = idx + dir;
@@ -33,46 +30,196 @@ function moveItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
   return copy;
 }
 
+function getTracksForRelease(tracks: PortfolioData['tracks'], albumKey: string): TrackItem[] {
+  const coreKey = CORE_COLLECTION_KEYS[albumKey];
+  if (coreKey) return tracks[coreKey];
+  return tracks.collections?.[albumKey] ?? [];
+}
+
+function setTracksForRelease(
+  tracks: PortfolioData['tracks'],
+  albumKey: string,
+  nextList: TrackItem[]
+): PortfolioData['tracks'] {
+  const renumbered = nextList.map((item, idx) => ({
+    ...item,
+    number: String(idx + 1).padStart(2, '0'),
+  }));
+  const coreKey = CORE_COLLECTION_KEYS[albumKey];
+  if (coreKey) {
+    return { ...tracks, [coreKey]: renumbered };
+  }
+  return {
+    ...tracks,
+    collections: {
+      ...(tracks.collections ?? {}),
+      [albumKey]: renumbered,
+    },
+  };
+}
+
 export const TracksAndReleasesTab: React.FC<{
   draft: PortfolioData;
   mode: PortalMode;
   onChange: (next: PortfolioData) => void;
   onError: (msg: string) => void;
 }> = ({ draft, mode, onChange, onError }) => {
-  const [activeGroup, setActiveGroup] = useState<TrackGroupKey>('album7665');
-  const activeMeta = TRACK_GROUPS.find((g) => g.key === activeGroup) ?? TRACK_GROUPS[0];
-  const groupTracks = draft.tracks[activeGroup];
+  const [selectedId, setSelectedId] = useState<string>(
+    () => draft.releases[0]?.id ?? 'SINGLES'
+  );
 
-  const updateTracks = (nextList: TrackItem[]) => {
+  const isSinglesSelected =
+    selectedId === 'SINGLES' || !draft.releases.some((r) => r.id === selectedId);
+  const activeRelease = !isSinglesSelected
+    ? draft.releases.find((r) => r.id === selectedId)
+    : undefined;
+  const activeReleaseIdx = activeRelease
+    ? draft.releases.findIndex((r) => r.id === activeRelease.id)
+    : -1;
+
+  const activeTracks: TrackItem[] = activeRelease
+    ? getTracksForRelease(draft.tracks, activeRelease.albumKey)
+    : draft.tracks.singles;
+
+  const updateActiveTracks = (nextList: TrackItem[]) => {
+    if (activeRelease) {
+      onChange({
+        ...draft,
+        tracks: setTracksForRelease(draft.tracks, activeRelease.albumKey, nextList),
+      });
+      return;
+    }
     const renumbered = nextList.map((item, idx) => ({
       ...item,
       number: String(idx + 1).padStart(2, '0'),
     }));
     onChange({
       ...draft,
-      tracks: { ...draft.tracks, [activeGroup]: renumbered },
+      tracks: { ...draft.tracks, singles: renumbered },
     });
   };
 
+  const addNewReleaseProject = (type: 'ALBUM' | 'EP') => {
+    const count = draft.releases.filter((r) => r.releaseType === type).length + 1;
+    const baseTitle = type === 'EP' ? `NEW EP ${count}` : `NEW ALBUM ${count}`;
+    let uniqueKey = `${baseTitle} (${Date.now().toString().slice(-4)})`;
+    while (CORE_COLLECTION_KEYS[uniqueKey] || draft.releases.some((r) => r.albumKey === uniqueKey)) {
+      uniqueKey = `${baseTitle} ${Math.floor(Math.random() * 100)}`;
+    }
+
+    const nextRelease: ReleaseMetaItem = {
+      id: `release-${Date.now()}`,
+      title: baseTitle,
+      releaseType: type,
+      albumKey: uniqueKey,
+      coverSrc: '/Artist/14.jpg',
+      coverPos: 'object-center',
+    };
+
+    onChange({
+      ...draft,
+      releases: [...draft.releases, nextRelease],
+      tracks: {
+        ...draft.tracks,
+        collections: {
+          ...(draft.tracks.collections ?? {}),
+          [uniqueKey]: [],
+        },
+      },
+    });
+    setSelectedId(nextRelease.id);
+  };
+
   const addTrack = () => {
-    const num = String(groupTracks.length + 1).padStart(2, '0');
+    const num = String(activeTracks.length + 1).padStart(2, '0');
     const nextTrack: TrackItem = {
       id: `track-${Date.now()}`,
       number: num,
       title: 'NEW TRACK',
-      album: activeMeta.defaultAlbum,
-      releaseType: activeMeta.defaultType,
+      album: activeRelease ? activeRelease.albumKey : 'SINGLE DROP',
+      releaseType: activeRelease ? activeRelease.releaseType : 'SINGLE',
       src: '',
       duration: '2:45',
       vibe: 'CDO 9000',
-      bpm: '140',
-      ...(activeMeta.defaultType === 'SINGLE' ? { coverSrc: '/Artist/14.jpg' } : {}),
+      ...(activeRelease ? {} : { coverSrc: '/Artist/14.jpg' }),
     };
-    updateTracks([...groupTracks, nextTrack]);
+    updateActiveTracks([...activeTracks, nextTrack]);
   };
 
-  const updateReleases = (nextReleases: ReleaseMetaItem[]) => {
-    onChange({ ...draft, releases: nextReleases });
+  const updateActiveRelease = (patch: Partial<ReleaseMetaItem>) => {
+    if (!activeRelease) return;
+
+    const oldKey = activeRelease.albumKey;
+    const isCore = Boolean(CORE_COLLECTION_KEYS[oldKey]);
+    const nextTitle = patch.title ?? activeRelease.title;
+    const nextType = patch.releaseType ?? activeRelease.releaseType;
+
+    // Keep core album keys intact; for custom albums, sync albumKey when requested
+    const nextKey = !isCore && patch.albumKey ? patch.albumKey : oldKey;
+
+    const nextReleases = draft.releases.map((rel) =>
+      rel.id === activeRelease.id
+        ? { ...rel, ...patch, title: nextTitle, releaseType: nextType, albumKey: nextKey }
+        : rel
+    );
+
+    let nextTracks = draft.tracks;
+    if (patch.releaseType || nextKey !== oldKey) {
+      const existing = getTracksForRelease(draft.tracks, oldKey).map((t) => ({
+        ...t,
+        album: nextKey,
+        releaseType: nextType,
+      }));
+      if (nextKey !== oldKey && !isCore) {
+        const restCollections = { ...(draft.tracks.collections ?? {}) };
+        delete restCollections[oldKey];
+        nextTracks = {
+          ...draft.tracks,
+          collections: {
+            ...restCollections,
+            [nextKey]: existing,
+          },
+        };
+      } else {
+        nextTracks = setTracksForRelease(draft.tracks, oldKey, existing);
+      }
+    }
+
+    onChange({
+      ...draft,
+      releases: nextReleases,
+      tracks: nextTracks,
+    });
+  };
+
+  const deleteActiveRelease = () => {
+    if (!activeRelease) return;
+    const remaining = draft.releases.filter((r) => r.id !== activeRelease.id);
+    const oldKey = activeRelease.albumKey;
+    const nextCollections = { ...(draft.tracks.collections ?? {}) };
+    if (!CORE_COLLECTION_KEYS[oldKey]) {
+      delete nextCollections[oldKey];
+    }
+    onChange({
+      ...draft,
+      releases: remaining,
+      tracks: {
+        ...draft.tracks,
+        ...(CORE_COLLECTION_KEYS[oldKey]
+          ? { [CORE_COLLECTION_KEYS[oldKey]]: [] }
+          : {}),
+        collections: nextCollections,
+      },
+    });
+    setSelectedId(remaining[0]?.id ?? 'SINGLES');
+  };
+
+  const moveActiveRelease = (dir: -1 | 1) => {
+    if (activeReleaseIdx < 0) return;
+    onChange({
+      ...draft,
+      releases: moveItem(draft.releases, activeReleaseIdx, dir),
+    });
   };
 
   const updatePlaceholders = (nextPlaceholders: PlaceholderReleaseItem[]) => {
@@ -82,106 +229,223 @@ export const TracksAndReleasesTab: React.FC<{
   return (
     <div className="space-y-6">
       <SectionCard
-        title="Tracks & Audio"
-        subtitle="Upload MP3/WAV tracks to Blob Storage (duration auto-detects from audio metadata), rename, or reorder tracklists."
+        title="Albums, EPs, Singles & Tracklists"
+        subtitle="Create new Albums or EPs, upload cover artwork, and add MP3/WAV tracks with independent 01..N numbering."
         action={
-          <button
-            type="button"
-            onClick={addTrack}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Track to {activeMeta.label}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => addNewReleaseProject('ALBUM')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#FACC15]/50 bg-[#0D4F2B]/65 px-4 py-2 font-mono-tech text-xs font-bold text-[#FACC15] hover:bg-[#0D4F2B] transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Album</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => addNewReleaseProject('EP')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0B0C0E] px-4 py-2 font-mono-tech text-xs font-bold text-[#F4F3EF] hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New EP</span>
+            </button>
+            <button
+              type="button"
+              onClick={addTrack}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>
+                Add {activeRelease ? `Track to ${activeRelease.title}` : 'Single'}
+              </span>
+            </button>
+          </div>
         }
       >
+        {/* Collection Switcher Pills */}
         <div className="flex flex-wrap gap-2">
-          {TRACK_GROUPS.map((g) => (
-            <button
-              key={g.key}
-              type="button"
-              onClick={() => setActiveGroup(g.key)}
-              className={`rounded-full px-4 py-2 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
-                activeGroup === g.key
-                  ? 'bg-[#0D4F2B] text-[#FACC15] border border-[#22C55E]/50 font-bold'
-                  : 'bg-[#0B0C0E] text-white/70 border border-white/10 hover:text-white'
-              }`}
-            >
-              {g.label} ({draft.tracks[g.key].length})
-            </button>
-          ))}
+          {draft.releases.map((rel) => {
+            const count = getTracksForRelease(draft.tracks, rel.albumKey).length;
+            const active = activeRelease?.id === rel.id;
+            return (
+              <button
+                key={rel.id}
+                type="button"
+                onClick={() => setSelectedId(rel.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0D4F2B] text-[#FACC15] border border-[#22C55E]/60 font-bold'
+                    : 'bg-[#0B0C0E] text-white/70 border border-white/10 hover:text-white'
+                }`}
+              >
+                <Disc3 className="h-3.5 w-3.5" />
+                <span>
+                  {rel.title} ({rel.releaseType} · {count})
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setSelectedId('SINGLES')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
+              isSinglesSelected
+                ? 'bg-[#0D4F2B] text-[#FACC15] border border-[#22C55E]/60 font-bold'
+                : 'bg-[#0B0C0E] text-white/70 border border-white/10 hover:text-white'
+            }`}
+          >
+            <span>SINGLES ({draft.tracks.singles.length})</span>
+          </button>
         </div>
 
-        <div className="space-y-4">
-          {groupTracks.map((track, idx) => (
-            <div
-              key={track.id}
-              className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4 space-y-4"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
-                  #{track.number} · {track.title || 'Untitled Track'}
-                </span>
-                <ReorderControls
-                  index={idx}
-                  total={groupTracks.length}
-                  onMove={(dir) => updateTracks(moveItem(groupTracks, idx, dir))}
-                  onDelete={() => updateTracks(groupTracks.filter((_, i) => i !== idx))}
-                />
+        {/* Release Artwork & Metadata Card when viewing an Album / EP */}
+        {activeRelease && (
+          <div className="rounded-2xl border border-[#22C55E]/30 bg-[#0B0C0E]/85 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {activeRelease.coverSrc && (
+                  <img
+                    src={activeRelease.coverSrc}
+                    alt={activeRelease.title}
+                    className="h-12 w-12 rounded-xl object-cover border border-white/15 shrink-0"
+                  />
+                )}
+                <div>
+                  <span className="font-mono-tech text-[10px] font-bold tracking-[0.18em] text-[#22C55E] uppercase">
+                    SELECTED {activeRelease.releaseType}
+                  </span>
+                  <h3 className="font-display text-lg font-bold text-[#F4F3EF]">
+                    {activeRelease.title}
+                  </h3>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <ReorderControls
+                index={activeReleaseIdx}
+                total={draft.releases.length}
+                onMove={moveActiveRelease}
+                onDelete={deleteActiveRelease}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <FieldInput
+                label="Album / EP Title"
+                value={activeRelease.title}
+                onChange={(v) => updateActiveRelease({ title: v })}
+              />
+              <FieldSelect
+                label="Release Type"
+                value={activeRelease.releaseType}
+                options={[
+                  { value: 'ALBUM', label: 'ALBUM' },
+                  { value: 'EP', label: 'EP' },
+                ]}
+                onChange={(v) => updateActiveRelease({ releaseType: v as ReleaseType })}
+              />
+              <FieldInput
+                label="Cover Crop Position"
+                value={activeRelease.coverPos ?? 'object-center'}
+                onChange={(v) => updateActiveRelease({ coverPos: v })}
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+              <div className="flex-1">
                 <FieldInput
-                  label="Track Title"
-                  value={track.title}
-                  onChange={(v) =>
-                    updateTracks(groupTracks.map((t, i) => (i === idx ? { ...t, title: v } : t)))
-                  }
-                />
-                <FieldInput
-                  label="Album / Collection Key"
-                  value={track.album}
-                  onChange={(v) =>
-                    updateTracks(groupTracks.map((t, i) => (i === idx ? { ...t, album: v } : t)))
-                  }
-                />
-                <FieldSelect
-                  label="Release Type"
-                  value={track.releaseType}
-                  options={[
-                    { value: 'ALBUM', label: 'ALBUM' },
-                    { value: 'EP', label: 'EP' },
-                    { value: 'SINGLE', label: 'SINGLE' },
-                  ]}
-                  onChange={(v) =>
-                    updateTracks(
-                      groupTracks.map((t, i) =>
-                        i === idx ? { ...t, releaseType: v as ReleaseType } : t
-                      )
-                    )
-                  }
-                />
-                <FieldInput
-                  label="Duration (m:ss)"
-                  value={track.duration}
-                  onChange={(v) =>
-                    updateTracks(groupTracks.map((t, i) => (i === idx ? { ...t, duration: v } : t)))
-                  }
+                  label="Release Cover Artwork URL"
+                  value={activeRelease.coverSrc}
+                  onChange={(v) => updateActiveRelease({ coverSrc: v })}
                 />
               </div>
+              <UploadAssetButton
+                label="Upload Cover"
+                accept="image/*"
+                mode={mode}
+                folder="covers"
+                onError={onError}
+                onUploaded={(url) => updateActiveRelease({ coverSrc: url })}
+              />
+            </div>
+          </div>
+        )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end">
-                <div className="lg:col-span-5">
-                  <FieldInput
-                    label="Audio File URL"
-                    value={track.src}
-                    placeholder="https://... or /Albums/..."
-                    onChange={(v) =>
-                      updateTracks(groupTracks.map((t, i) => (i === idx ? { ...t, src: v } : t)))
+        {/* Track Rows for the Selected Album / EP / Singles */}
+        {activeTracks.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/15 bg-[#0B0C0E]/50 p-6 text-center">
+            <p className="text-sm text-white/65">
+              No tracks in {activeRelease ? activeRelease.title : 'Singles'} yet. Click{' '}
+              <span className="text-[#FACC15] font-semibold">
+                Add {activeRelease ? `Track to ${activeRelease.title}` : 'Single'}
+              </span>{' '}
+              above to upload your first track.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {activeTracks.map((track, idx) => (
+              <div
+                key={track.id}
+                className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
+                    #{track.number} · {track.title || 'Untitled Track'}
+                  </span>
+                  <ReorderControls
+                    index={idx}
+                    total={activeTracks.length}
+                    onMove={(dir) => updateActiveTracks(moveItem(activeTracks, idx, dir))}
+                    onDelete={() =>
+                      updateActiveTracks(activeTracks.filter((_, i) => i !== idx))
                     }
                   />
                 </div>
-                <div className="lg:col-span-2 flex items-end">
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <FieldInput
+                    label="Track Title"
+                    value={track.title}
+                    onChange={(v) =>
+                      updateActiveTracks(
+                        activeTracks.map((t, i) => (i === idx ? { ...t, title: v } : t))
+                      )
+                    }
+                  />
+                  <FieldInput
+                    label="Duration (m:ss)"
+                    value={track.duration}
+                    onChange={(v) =>
+                      updateActiveTracks(
+                        activeTracks.map((t, i) => (i === idx ? { ...t, duration: v } : t))
+                      )
+                    }
+                  />
+                  <FieldInput
+                    label="Vibe / Tag"
+                    value={track.vibe}
+                    onChange={(v) =>
+                      updateActiveTracks(
+                        activeTracks.map((t, i) => (i === idx ? { ...t, vibe: v } : t))
+                      )
+                    }
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+                  <div className="flex-1">
+                    <FieldInput
+                      label="Audio File URL"
+                      value={track.src}
+                      placeholder="https://... or /Albums/..."
+                      onChange={(v) =>
+                        updateActiveTracks(
+                          activeTracks.map((t, i) => (i === idx ? { ...t, src: v } : t))
+                        )
+                      }
+                    />
+                  </div>
                   <UploadAssetButton
                     label="Upload Audio"
                     accept="audio/*"
@@ -190,100 +454,56 @@ export const TracksAndReleasesTab: React.FC<{
                     optimizeImage={false}
                     onError={onError}
                     onUploaded={(url, detectedDuration) =>
-                      updateTracks(
-                        groupTracks.map((t, i) =>
+                      updateActiveTracks(
+                        activeTracks.map((t, i) =>
                           i === idx
-                            ? {
-                                ...t,
-                                src: url,
-                                duration: detectedDuration || t.duration,
-                              }
+                            ? { ...t, src: url, duration: detectedDuration || t.duration }
                             : t
                         )
                       )
                     }
                   />
                 </div>
-                <div className="lg:col-span-3">
-                  <FieldInput
-                    label="Vibe / Tag"
-                    value={track.vibe}
-                    onChange={(v) =>
-                      updateTracks(groupTracks.map((t, i) => (i === idx ? { ...t, vibe: v } : t)))
-                    }
-                  />
-                </div>
-                <div className="lg:col-span-2">
-                  <FieldInput
-                    label="BPM"
-                    value={track.bpm}
-                    onChange={(v) =>
-                      updateTracks(groupTracks.map((t, i) => (i === idx ? { ...t, bpm: v } : t)))
-                    }
-                  />
-                </div>
-              </div>
 
-              {track.releaseType === 'SINGLE' && (
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end pt-1">
-                  <div className="sm:col-span-9">
-                    <FieldInput
-                      label="Single Cover Image URL"
-                      value={track.coverSrc ?? ''}
-                      placeholder="/Artist/14.jpg"
-                      onChange={(v) =>
-                        updateTracks(
-                          groupTracks.map((t, i) => (i === idx ? { ...t, coverSrc: v } : t))
-                        )
-                      }
-                    />
+                {isSinglesSelected && (
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end pt-1">
+                    <div className="sm:col-span-9">
+                      <FieldInput
+                        label="Single Cover Image URL"
+                        value={track.coverSrc ?? ''}
+                        placeholder="/Artist/14.jpg"
+                        onChange={(v) =>
+                          updateActiveTracks(
+                            activeTracks.map((t, i) => (i === idx ? { ...t, coverSrc: v } : t))
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <UploadAssetButton
+                        label="Upload Cover"
+                        accept="image/*"
+                        mode={mode}
+                        folder="covers"
+                        onError={onError}
+                        onUploaded={(url) =>
+                          updateActiveTracks(
+                            activeTracks.map((t, i) => (i === idx ? { ...t, coverSrc: url } : t))
+                          )
+                        }
+                      />
+                    </div>
                   </div>
-                  <div className="sm:col-span-3">
-                    <UploadAssetButton
-                      label="Upload Cover"
-                      accept="image/*"
-                      mode={mode}
-                      folder="covers"
-                      onError={onError}
-                      onUploaded={(url) =>
-                        updateTracks(
-                          groupTracks.map((t, i) => (i === idx ? { ...t, coverSrc: url } : t))
-                        )
-                      }
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </SectionCard>
 
       <SectionCard
-        title="Release Covers & Wheel Slots"
-        subtitle="Control album/EP artwork cards and section copy for the Releases wheel."
-        action={
-          <button
-            type="button"
-            onClick={() =>
-              updateReleases([
-                ...draft.releases,
-                {
-                  id: `release-${Date.now()}`,
-                  title: 'NEW RELEASE',
-                  releaseType: 'ALBUM',
-                  albumKey: 'NEW ALBUM',
-                  coverSrc: '/Artist/14.jpg',
-                  coverPos: 'object-center',
-                },
-              ])
-            }
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 font-mono-tech text-xs font-bold text-[#F4F3EF] hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Release Card</span>
-          </button>
-        }
+        title="Releases Section Labels & Placeholders"
+        subtitle="Customize section heading, filter tab labels, and upcoming wheel preview cards."
       >
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
           <FieldInput
@@ -338,97 +558,6 @@ export const TracksAndReleasesTab: React.FC<{
               })
             }
           />
-        </div>
-
-        <div className="space-y-4">
-          {draft.releases.map((rel, idx) => (
-            <div
-              key={rel.id}
-              className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
-                  {rel.title} ({rel.albumKey})
-                </span>
-                <ReorderControls
-                  index={idx}
-                  total={draft.releases.length}
-                  onMove={(dir) => updateReleases(moveItem(draft.releases, idx, dir))}
-                  onDelete={() => updateReleases(draft.releases.filter((_, i) => i !== idx))}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <FieldInput
-                  label="Display Title"
-                  value={rel.title}
-                  onChange={(v) =>
-                    updateReleases(draft.releases.map((r, i) => (i === idx ? { ...r, title: v } : r)))
-                  }
-                />
-                <FieldInput
-                  label="Matches Track Album Key"
-                  value={rel.albumKey}
-                  onChange={(v) =>
-                    updateReleases(
-                      draft.releases.map((r, i) => (i === idx ? { ...r, albumKey: v } : r))
-                    )
-                  }
-                />
-                <FieldSelect
-                  label="Release Type"
-                  value={rel.releaseType}
-                  options={[
-                    { value: 'ALBUM', label: 'ALBUM' },
-                    { value: 'EP', label: 'EP' },
-                    { value: 'SINGLE', label: 'SINGLE' },
-                  ]}
-                  onChange={(v) =>
-                    updateReleases(
-                      draft.releases.map((r, i) =>
-                        i === idx ? { ...r, releaseType: v as ReleaseType } : r
-                      )
-                    )
-                  }
-                />
-                <FieldInput
-                  label="Cover Object Position"
-                  value={rel.coverPos ?? 'object-center'}
-                  onChange={(v) =>
-                    updateReleases(
-                      draft.releases.map((r, i) => (i === idx ? { ...r, coverPos: v } : r))
-                    )
-                  }
-                />
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-                <div className="flex-1">
-                  <FieldInput
-                    label="Cover Art URL"
-                    value={rel.coverSrc}
-                    onChange={(v) =>
-                      updateReleases(
-                        draft.releases.map((r, i) => (i === idx ? { ...r, coverSrc: v } : r))
-                      )
-                    }
-                  />
-                </div>
-                <UploadAssetButton
-                  label="Upload Cover"
-                  accept="image/*"
-                  mode={mode}
-                  folder="covers"
-                  onError={onError}
-                  onUploaded={(url) =>
-                    updateReleases(
-                      draft.releases.map((r, i) => (i === idx ? { ...r, coverSrc: url } : r))
-                    )
-                  }
-                />
-              </div>
-            </div>
-          ))}
         </div>
 
         <details className="rounded-2xl border border-white/10 bg-[#0B0C0E]/55 p-4">

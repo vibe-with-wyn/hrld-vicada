@@ -12,7 +12,6 @@ export interface TrackItem {
   src: string;
   duration: string;
   vibe: string;
-  bpm: string;
   coverSrc?: string;
 }
 
@@ -177,6 +176,7 @@ export interface PortfolioData {
     switchAlbum: TrackItem[];
     ep: TrackItem[];
     singles: TrackItem[];
+    collections?: Record<string, TrackItem[]>;
   };
   videos: VideoItem[];
   stickers: StickerItem[];
@@ -199,10 +199,14 @@ export interface PortfolioData {
 }
 
 export function flattenTracks(data: PortfolioData): TrackItem[] {
+  const customTracks = data.tracks.collections
+    ? Object.values(data.tracks.collections).flat()
+    : [];
   return [
     ...data.tracks.album7665,
     ...data.tracks.switchAlbum,
     ...data.tracks.ep,
+    ...customTracks,
     ...data.tracks.singles,
   ];
 }

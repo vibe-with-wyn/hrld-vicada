@@ -49,7 +49,7 @@ export const HeroSection: React.FC<{
           preload="none"
           className="h-full w-full object-cover grayscale contrast-125 brightness-[0.46] scale-[1.02]"
         >
-          <source src={hero.backdropVideo} type="video/mp4" />
+          <source src={hero.backdropVideo} />
         </video>
 
         {/* Subtle emerald & obsidian vignette so foreground type stays razor-sharp */}

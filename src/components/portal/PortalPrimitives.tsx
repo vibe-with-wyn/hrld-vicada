@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import { ArrowDown, ArrowUp, Loader2, Trash2, Upload } from 'lucide-react';
 import { optimizeImageToWebp, readAudioDuration } from '../../utils/imageOptimizer';
+import { VideoTrimmerModal } from './VideoTrimmerModal';
 
 export type PortalMode = 'local-dev' | 'vercel';
 
@@ -134,27 +135,55 @@ export const UploadAssetButton: React.FC<{
   accept: string;
   mode: PortalMode;
   folder: string;
+  posterFolder?: string;
   optimizeImage?: boolean;
-  onUploaded: (url: string, detectedDuration?: string | null) => void;
+  onUploaded: (url: string, detectedDuration?: string | null, posterUrl?: string | null) => void;
   onError: (msg: string) => void;
-}> = ({ label, accept, mode, folder, optimizeImage = true, onUploaded, onError }) => {
+}> = ({
+  label,
+  accept,
+  mode,
+  folder,
+  posterFolder,
+  optimizeImage = true,
+  onUploaded,
+  onError,
+}) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingVideoFile, setPendingVideoFile] = useState<File | null>(null);
+
+  const runDirectUpload = async (file: File, posterFile?: File | null) => {
+    setBusy(true);
+    try {
+      const result = await uploadPortalAsset(file, mode, { optimizeImage, folder });
+      let uploadedPosterUrl: string | null = null;
+      if (posterFile && posterFolder) {
+        const posterRes = await uploadPortalAsset(posterFile, mode, {
+          optimizeImage: false,
+          folder: posterFolder,
+        });
+        uploadedPosterUrl = posterRes.url;
+      }
+      onUploaded(result.url, result.detectedDuration, uploadedPosterUrl);
+    } catch (err) {
+      onError((err as Error).message || 'Upload failed');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setBusy(true);
-    try {
-      const result = await uploadPortalAsset(file, mode, { optimizeImage, folder });
-      onUploaded(result.url, result.detectedDuration);
-    } catch (err) {
-      onError((err as Error).message || 'Upload failed');
-    } finally {
-      setBusy(false);
+    if (file.type.startsWith('video/')) {
+      setPendingVideoFile(file);
+      return;
     }
+
+    await runDirectUpload(file);
   };
 
   return (
@@ -169,6 +198,17 @@ export const UploadAssetButton: React.FC<{
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
         <span>{busy ? 'UPLOADING...' : label}</span>
       </button>
+
+      {pendingVideoFile && (
+        <VideoTrimmerModal
+          file={pendingVideoFile}
+          onCancel={() => setPendingVideoFile(null)}
+          onConfirm={(videoFile, posterFile) => {
+            setPendingVideoFile(null);
+            void runDirectUpload(videoFile, posterFile);
+          }}
+        />
+      )}
     </>
   );
 };

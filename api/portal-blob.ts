@@ -29,6 +29,8 @@ export async function POST(request: Request): Promise<Response> {
             'audio/mp4',
             'audio/aac',
             'video/mp4',
+            'video/webm',
+            'video/quicktime',
           ],
           maximumSizeInBytes: 45 * 1024 * 1024,
           addRandomSuffix: true,

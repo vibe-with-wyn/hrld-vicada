@@ -326,7 +326,7 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
   }
 
   return (
-    <div className="relative min-h-svh bg-[#0B0C0E] text-[#F4F3EF] pb-24">
+    <div className="relative min-h-svh bg-[#0B0C0E] text-[#F4F3EF] pb-32 sm:pb-28">
       <PortalVideoBackdrop emphasis="editor" />
       {/* Top Sticky Action Header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B0C0E]/82 backdrop-blur-xl">
@@ -434,29 +434,6 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
           </div>
         )}
 
-        {/* Section Tabs */}
-        <nav aria-label="Portal sections" className="flex flex-wrap gap-2">
-          {PORTAL_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = tab.id === activeTab;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#FACC15] text-[#0B0C0E] font-bold'
-                    : 'border border-white/12 bg-[#12161C] text-white/75 hover:border-white/30 hover:text-white'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
         {activeTab === 'tracks' && (
           <TracksAndReleasesTab
             draft={draft}
@@ -511,6 +488,37 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
           />
         )}
       </main>
+
+      {/* Bottom Sticky Section Switcher Footer */}
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0B0C0E]/88 backdrop-blur-xl">
+        <nav
+          aria-label="Portal sections"
+          className="mx-auto flex max-w-7xl items-center justify-start sm:justify-center gap-2 overflow-x-auto px-4 py-3 sm:px-8"
+        >
+          {PORTAL_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 font-mono-tech text-xs tracking-wider transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#FACC15] text-[#0B0C0E] font-bold'
+                    : 'border border-white/12 bg-[#12161C] text-white/75 hover:border-white/30 hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </footer>
     </div>
   );
 };

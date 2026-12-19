@@ -4,8 +4,8 @@
  */
 export async function optimizeImageToWebp(
   file: File,
-  maxDimension = 1600,
-  quality = 0.84
+  maxDimension = 1440,
+  quality = 0.82
 ): Promise<File> {
   if (
     !file.type.startsWith('image/') ||

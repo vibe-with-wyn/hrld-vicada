@@ -361,7 +361,7 @@ export const VisualEpCinema: React.FC = () => {
                           : 'grayscale contrast-125 brightness-[0.55] opacity-80 group-hover:opacity-100 group-hover:brightness-75 group-hover:scale-105'
                     }`}
                   >
-                    <source src={item.src} type="video/mp4" />
+                    <source src={item.src} />
                   </video>
 
                   {/* Gradient overlay for crisp caption contrast */}
@@ -446,7 +446,7 @@ export const VisualEpCinema: React.FC = () => {
               poster={activeVideoItem.poster}
               className="h-full w-full object-cover brightness-90"
             >
-              <source src={activeVideoItem.src} type="video/mp4" />
+              <source src={activeVideoItem.src} />
             </video>
             <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E]/95 via-black/25 to-black/20" />
             <span

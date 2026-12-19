@@ -148,9 +148,15 @@ export const HeroAndMarqueeTab: React.FC<{
               accept="video/mp4,video/*"
               mode={mode}
               folder="hero"
+              posterFolder="hero"
               optimizeImage={false}
               onError={onError}
-              onUploaded={(url) => setHero({ backdropVideo: url })}
+              onUploaded={(url, _dur, posterUrl) =>
+                setHero({
+                  backdropVideo: url,
+                  backdropPoster: posterUrl || hero.backdropPoster,
+                })
+              }
             />
           </div>
 
