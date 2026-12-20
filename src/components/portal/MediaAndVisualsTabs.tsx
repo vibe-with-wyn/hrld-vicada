@@ -16,6 +16,12 @@ import {
   SectionCard,
   UploadAssetButton,
 } from './PortalPrimitives';
+import {
+  GALLERY_LAYOUT_PRESETS,
+  getPhotoFocusOptionsWithFallback,
+  resolveGalleryPresetKey,
+} from './layoutPresets';
+import { StickerWallBoardEditor } from './StickerWallBoardEditor';
 
 function moveItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
   const target = idx + dir;
@@ -390,37 +396,42 @@ export const GalleryAndStickersTab: React.FC<{
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <FieldInput
                   label="Caption"
                   value={photo.caption}
+                  maxLength={TEXT_LIMITS.note}
                   onChange={(v) =>
                     updateGallery(
                       draft.gallery.map((p, i) => (i === idx ? { ...p, caption: v } : p))
                     )
                   }
                 />
-                <FieldInput
-                  label="Grid Span Class"
-                  value={photo.span}
-                  onChange={(v) =>
+                <FieldSelect
+                  label="Frame Layout"
+                  value={resolveGalleryPresetKey(photo.span, photo.aspect)}
+                  options={[
+                    ...GALLERY_LAYOUT_PRESETS.map((p) => ({ value: p.key, label: p.label })),
+                    ...(resolveGalleryPresetKey(photo.span, photo.aspect) === 'custom'
+                      ? [{ value: 'custom', label: 'Custom Original Layout' }]
+                      : []),
+                  ]}
+                  onChange={(key) => {
+                    const preset = GALLERY_LAYOUT_PRESETS.find((p) => p.key === key);
+                    if (!preset) return;
                     updateGallery(
-                      draft.gallery.map((p, i) => (i === idx ? { ...p, span: v } : p))
-                    )
-                  }
+                      draft.gallery.map((p, i) =>
+                        i === idx
+                          ? { ...p, span: preset.span, aspect: preset.aspect }
+                          : p
+                      )
+                    );
+                  }}
                 />
-                <FieldInput
-                  label="Aspect Class"
-                  value={photo.aspect}
-                  onChange={(v) =>
-                    updateGallery(
-                      draft.gallery.map((p, i) => (i === idx ? { ...p, aspect: v } : p))
-                    )
-                  }
-                />
-                <FieldInput
-                  label="Crop Position"
+                <FieldSelect
+                  label="Photo Focus"
                   value={photo.objectPos ?? 'object-center'}
+                  options={getPhotoFocusOptionsWithFallback(photo.objectPos)}
                   onChange={(v) =>
                     updateGallery(
                       draft.gallery.map((p, i) => (i === idx ? { ...p, objectPos: v } : p))
@@ -435,25 +446,30 @@ export const GalleryAndStickersTab: React.FC<{
 
       <SectionCard
         title={`Sticker Wall Artwork (${draft.stickers.length})`}
-        subtitle="Upload vector SVGs or transparent PNGs (<= 1 MB). SVGs stay vector automatically."
+        subtitle="Drag stickers directly on the board preview, resize & tilt with sliders, or upload transparent PNG/SVG art."
         action={
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              const slot = draft.stickers.length % 5;
+              const startX = [14, 62, 24, 54, 40][slot];
+              const startY = [16, 22, 56, 62, 34][slot];
+              const startRot = [-8, 6, -5, 8, -4][slot];
+              const topZ = draft.stickers.reduce((acc, s) => Math.max(acc, s.zIndex), 10);
               updateStickers([
                 ...draft.stickers,
                 {
                   id: `stk-${Date.now()}`,
                   label: 'New Slap Sticker',
                   src: '/Typography%20Art/hrld-bubble-diecut.png',
-                  x: 36,
-                  y: 34,
-                  width: 240,
-                  rotate: -4,
-                  zIndex: 18,
+                  x: startX,
+                  y: startY,
+                  width: 220,
+                  rotate: startRot,
+                  zIndex: topZ + 1,
                 },
-              ])
-            }
+              ]);
+            }}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -473,6 +489,7 @@ export const GalleryAndStickersTab: React.FC<{
           <FieldInput
             label="Section Title"
             value={draft.site.stickerWallSection.sectionTitle}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({
                 ...draft,
@@ -486,6 +503,7 @@ export const GalleryAndStickersTab: React.FC<{
           <FieldInput
             label="Helper Text"
             value={draft.site.stickerWallSection.helperText}
+            maxLength={TEXT_LIMITS.note}
             onChange={(v) =>
               onChange({
                 ...draft,
@@ -499,6 +517,7 @@ export const GalleryAndStickersTab: React.FC<{
           <FieldInput
             label="Background Tagline"
             value={draft.site.stickerWallSection.bgTagline}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({
                 ...draft,
@@ -511,126 +530,16 @@ export const GalleryAndStickersTab: React.FC<{
           />
         </div>
 
-        <div className="space-y-4">
-          {draft.stickers.map((stk, idx) => (
-            <div
-              key={stk.id}
-              className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
-                  {stk.label}
-                </span>
-                <ReorderControls
-                  index={idx}
-                  total={draft.stickers.length}
-                  onMove={(dir) => updateStickers(moveItem(draft.stickers, idx, dir))}
-                  onDelete={() => updateStickers(draft.stickers.filter((_, i) => i !== idx))}
-                />
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-                <div className="flex-1">
-                  <FieldInput
-                    label="Sticker Image URL (SVG or PNG)"
-                    value={stk.src}
-                    onChange={(v) =>
-                      updateStickers(
-                        draft.stickers.map((s, i) => (i === idx ? { ...s, src: v } : s))
-                      )
-                    }
-                  />
-                </div>
-                <UploadAssetButton
-                  label="Upload Sticker"
-                  accept="image/*,.svg"
-                  mode={mode}
-                  folder="stickers"
-                  onError={onError}
-                  onUploaded={(url) =>
-                    updateStickers(
-                      draft.stickers.map((s, i) => (i === idx ? { ...s, src: url } : s))
-                    )
-                  }
-                />
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-                <div className="col-span-2">
-                  <FieldInput
-                    label="Label"
-                    value={stk.label}
-                    onChange={(v) =>
-                      updateStickers(
-                        draft.stickers.map((s, i) => (i === idx ? { ...s, label: v } : s))
-                      )
-                    }
-                  />
-                </div>
-                <FieldInput
-                  label="X (%)"
-                  type="number"
-                  value={String(stk.x)}
-                  onChange={(v) =>
-                    updateStickers(
-                      draft.stickers.map((s, i) => (i === idx ? { ...s, x: Number(v) || 0 } : s))
-                    )
-                  }
-                />
-                <FieldInput
-                  label="Y (%)"
-                  type="number"
-                  value={String(stk.y)}
-                  onChange={(v) =>
-                    updateStickers(
-                      draft.stickers.map((s, i) => (i === idx ? { ...s, y: Number(v) || 0 } : s))
-                    )
-                  }
-                />
-                <FieldInput
-                  label="Width (px)"
-                  type="number"
-                  value={String(stk.width)}
-                  onChange={(v) =>
-                    updateStickers(
-                      draft.stickers.map((s, i) =>
-                        i === idx ? { ...s, width: Number(v) || 200 } : s
-                      )
-                    )
-                  }
-                />
-                <FieldInput
-                  label="Rotate (deg)"
-                  type="number"
-                  value={String(stk.rotate)}
-                  onChange={(v) =>
-                    updateStickers(
-                      draft.stickers.map((s, i) =>
-                        i === idx ? { ...s, rotate: Number(v) || 0 } : s
-                      )
-                    )
-                  }
-                />
-              </div>
-
-              <FieldSelect
-                label="Linked Track on Double-Click (Optional)"
-                value={stk.trackId ?? ''}
-                options={[
-                  { value: '', label: 'None (decorative sticker only)' },
-                  ...allTracks.map((t) => ({ value: t.id, label: `${t.title} (${t.album})` })),
-                ]}
-                onChange={(v) =>
-                  updateStickers(
-                    draft.stickers.map((s, i) =>
-                      i === idx ? { ...s, trackId: v || undefined } : s
-                    )
-                  )
-                }
-              />
-            </div>
-          ))}
-        </div>
+        <StickerWallBoardEditor
+          stickers={draft.stickers}
+          allTracks={allTracks}
+          bgHeadlineLine1={draft.site.stickerWallSection.bgHeadlineLine1}
+          bgHeadlineLine2={draft.site.stickerWallSection.bgHeadlineLine2}
+          bgTagline={draft.site.stickerWallSection.bgTagline}
+          mode={mode}
+          onChange={updateStickers}
+          onError={onError}
+        />
       </SectionCard>
     </div>
   );

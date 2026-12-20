@@ -16,6 +16,7 @@ import {
   UploadAssetButton,
 } from './PortalPrimitives';
 import { TEXT_LIMITS } from '../../data/portalLimits';
+import { getPhotoFocusOptionsWithFallback } from './layoutPresets';
 
 const CORE_COLLECTION_KEYS: Record<string, 'album7665' | 'switchAlbum' | 'ep'> = {
   '7665 ALBUM': 'album7665',
@@ -346,10 +347,10 @@ export const TracksAndReleasesTab: React.FC<{
                 ]}
                 onChange={(v) => updateActiveRelease({ releaseType: v as ReleaseType })}
               />
-              <FieldInput
-                label="Cover Crop Position"
+              <FieldSelect
+                label="Cover Focus"
                 value={activeRelease.coverPos ?? 'object-center'}
-                maxLength={TEXT_LIMITS.short}
+                options={getPhotoFocusOptionsWithFallback(activeRelease.coverPos)}
                 onChange={(v) => updateActiveRelease({ coverPos: v })}
               />
             </div>

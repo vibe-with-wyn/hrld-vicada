@@ -257,4 +257,39 @@ describe('HRLD Artist Portal & Limits (React Testing Library)', () => {
     expect(within(trimmerDialog).getByText(/trim & optimize clip/i)).toBeInTheDocument();
     expect(within(trimmerDialog).getByText(/16s–30s highlight clip/i)).toBeInTheDocument();
   });
+
+  it('provides friendly Frame Layout/Focus dropdowns and visual Sticker Wall board + sliders', async () => {
+    mockPortalFetch({ authenticated: true });
+    const user = userEvent.setup();
+
+    render(
+      <PortfolioProvider>
+        <ArtistPortalPage onExitPortal={vi.fn()} />
+      </PortfolioProvider>
+    );
+
+    await screen.findByText(/admin portal/i);
+
+    const footer = screen.getByRole('contentinfo');
+    await user.click(within(footer).getByRole('button', { name: /gallery & stickers/i }));
+
+    // Raw Tailwind class inputs replaced by Frame Layout & Photo Focus dropdowns
+    expect(screen.queryByLabelText(/grid span class/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/aspect class/i)).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText(/frame layout/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/photo focus/i).length).toBeGreaterThan(0);
+
+    // Visual sticker placement board + intuitive size/tilt sliders replace raw X/Y number boxes
+    expect(screen.queryByLabelText(/x \(%\)/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/y \(%\)/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/interactive sticker placement board/i)).toBeInTheDocument();
+
+    const sizeSlider = screen.getByLabelText(/sticker size/i) as HTMLInputElement;
+    fireEvent.change(sizeSlider, { target: { value: '300' } });
+    expect(screen.getByText('300px')).toBeInTheDocument();
+
+    const tiltSlider = screen.getByLabelText(/tilt angle/i) as HTMLInputElement;
+    fireEvent.change(tiltSlider, { target: { value: '12' } });
+    expect(screen.getByText('12°')).toBeInTheDocument();
+  });
 });
