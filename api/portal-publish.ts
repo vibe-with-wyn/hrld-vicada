@@ -1,4 +1,5 @@
 import { isPortalAuthenticated, jsonResponse } from './_auth.js';
+import { validatePortfolioLimits } from '../src/data/portalLimits.js';
 
 const TARGET_FILE_PATH = 'src/data/portfolio.json';
 
@@ -87,6 +88,15 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ error: 'Missing portfolio data' }, 400);
   }
 
+  const formattedJson = JSON.stringify(portfolioPayload, null, 2) + '\n';
+  const validation = validatePortfolioLimits(
+    portfolioPayload,
+    Buffer.byteLength(formattedJson, 'utf8')
+  );
+  if (validation.errors.length > 0) {
+    return jsonResponse({ error: validation.errors[0], errors: validation.errors }, 400);
+  }
+
   const apiUrl = `https://api.github.com/repos/${githubRepo}/contents/${TARGET_FILE_PATH}`;
   const ghHeaders = buildGitHubHeaders(githubToken);
 
@@ -104,7 +114,6 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ error: `GitHub read failed (${getRes.status}): ${errText}` }, 502);
     }
 
-    const formattedJson = JSON.stringify(portfolioPayload, null, 2) + '\n';
     const contentBase64 = Buffer.from(formattedJson, 'utf8').toString('base64');
 
     const putRes = await fetch(apiUrl, {

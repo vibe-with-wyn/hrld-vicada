@@ -15,6 +15,7 @@ import {
   SectionCard,
   UploadAssetButton,
 } from './PortalPrimitives';
+import { TEXT_LIMITS } from '../../data/portalLimits';
 
 const CORE_COLLECTION_KEYS: Record<string, 'album7665' | 'switchAlbum' | 'ep'> = {
   '7665 ALBUM': 'album7665',
@@ -333,6 +334,7 @@ export const TracksAndReleasesTab: React.FC<{
               <FieldInput
                 label="Album / EP Title"
                 value={activeRelease.title}
+                maxLength={TEXT_LIMITS.short}
                 onChange={(v) => updateActiveRelease({ title: v })}
               />
               <FieldSelect
@@ -347,6 +349,7 @@ export const TracksAndReleasesTab: React.FC<{
               <FieldInput
                 label="Cover Crop Position"
                 value={activeRelease.coverPos ?? 'object-center'}
+                maxLength={TEXT_LIMITS.short}
                 onChange={(v) => updateActiveRelease({ coverPos: v })}
               />
             </div>
@@ -355,7 +358,9 @@ export const TracksAndReleasesTab: React.FC<{
               <div className="flex-1">
                 <FieldInput
                   label="Release Cover Artwork URL"
+                  type="url"
                   value={activeRelease.coverSrc}
+                  maxLength={TEXT_LIMITS.url}
                   onChange={(v) => updateActiveRelease({ coverSrc: v })}
                 />
               </div>
@@ -407,6 +412,7 @@ export const TracksAndReleasesTab: React.FC<{
                   <FieldInput
                     label="Track Title"
                     value={track.title}
+                    maxLength={TEXT_LIMITS.short}
                     onChange={(v) =>
                       updateActiveTracks(
                         activeTracks.map((t, i) => (i === idx ? { ...t, title: v } : t))
@@ -416,6 +422,7 @@ export const TracksAndReleasesTab: React.FC<{
                   <FieldInput
                     label="Duration (m:ss)"
                     value={track.duration}
+                    maxLength={16}
                     onChange={(v) =>
                       updateActiveTracks(
                         activeTracks.map((t, i) => (i === idx ? { ...t, duration: v } : t))
@@ -425,6 +432,7 @@ export const TracksAndReleasesTab: React.FC<{
                   <FieldInput
                     label="Vibe / Tag"
                     value={track.vibe}
+                    maxLength={TEXT_LIMITS.short}
                     onChange={(v) =>
                       updateActiveTracks(
                         activeTracks.map((t, i) => (i === idx ? { ...t, vibe: v } : t))
@@ -437,7 +445,9 @@ export const TracksAndReleasesTab: React.FC<{
                   <div className="flex-1">
                     <FieldInput
                       label="Audio File URL"
+                      type="url"
                       value={track.src}
+                      maxLength={TEXT_LIMITS.url}
                       placeholder="https://... or /Albums/..."
                       onChange={(v) =>
                         updateActiveTracks(

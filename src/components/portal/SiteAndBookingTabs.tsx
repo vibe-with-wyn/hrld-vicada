@@ -18,6 +18,7 @@ import {
   SectionCard,
   UploadAssetButton,
 } from './PortalPrimitives';
+import { COLLECTION_CAPS, TEXT_LIMITS } from '../../data/portalLimits';
 
 function moveItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
   const target = idx + dir;
@@ -139,7 +140,9 @@ export const HeroAndMarqueeTab: React.FC<{
             <div className="flex-1">
               <FieldInput
                 label="Hero Backdrop Video URL"
+                type="url"
                 value={hero.backdropVideo}
+                maxLength={TEXT_LIMITS.url}
                 onChange={(v) => setHero({ backdropVideo: v })}
               />
             </div>
@@ -147,7 +150,7 @@ export const HeroAndMarqueeTab: React.FC<{
               label="Video"
               accept="video/mp4,video/*"
               mode={mode}
-              folder="hero"
+              folder="hero-video"
               posterFolder="hero"
               optimizeImage={false}
               onError={onError}
@@ -181,13 +184,14 @@ export const HeroAndMarqueeTab: React.FC<{
       </SectionCard>
 
       <SectionCard
-        title="Release Marquee Strip"
+        title={`Release Marquee Strip (${draft.marquee.items.length}/${COLLECTION_CAPS.marqueeItems})`}
         subtitle="Scrolling marquee phrases and visual divider icon."
         action={
           <button
             type="button"
+            disabled={draft.marquee.items.length >= COLLECTION_CAPS.marqueeItems}
             onClick={() => setMarqueeItems([...draft.marquee.items, { text: 'NEW DROP', variant: 'gold' }])}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Phrase</span>
@@ -372,6 +376,7 @@ export const StoryAndLinksTab: React.FC<{
           label="Story Intro Paragraph"
           rows={2}
           value={`${story.introPrefix}${story.introHighlight}${story.introSuffix}`}
+          maxLength={TEXT_LIMITS.paragraph}
           onChange={(v) => setStory({ introPrefix: v, introHighlight: '', introSuffix: '' })}
         />
 
@@ -461,6 +466,7 @@ export const StoryAndLinksTab: React.FC<{
                 label="Chapter Story"
                 rows={2}
                 value={ch.body}
+                maxLength={TEXT_LIMITS.paragraph}
                 onChange={(v) =>
                   setChapters(story.chapters.map((c, i) => (i === idx ? { ...c, body: v } : c)))
                 }
@@ -492,15 +498,41 @@ export const StoryAndLinksTab: React.FC<{
         </div>
 
         <div className="space-y-3 pt-2">
-          <h3 className="font-mono-tech text-xs font-bold tracking-[0.16em] text-white/75 uppercase">
-            Craft Pillars
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-mono-tech text-xs font-bold tracking-[0.16em] text-white/75 uppercase">
+              Craft Pillars ({story.pillars.length}/{COLLECTION_CAPS.craftPillars})
+            </h3>
+            <button
+              type="button"
+              disabled={story.pillars.length >= COLLECTION_CAPS.craftPillars}
+              onClick={() =>
+                setPillars([
+                  ...story.pillars,
+                  { title: 'New Pillar', description: 'Craft focus...' },
+                ])
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 font-mono-tech text-[10px] font-bold text-[#FACC15] hover:border-[#FACC15] disabled:opacity-45 cursor-pointer"
+            >
+              <Plus className="h-3 w-3" />
+              <span>Add Pillar</span>
+            </button>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {story.pillars.map((pillar, idx) => (
               <div key={`${pillar.title}-${idx}`} className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-tech text-[10px] text-white/45">PILLAR {idx + 1}</span>
+                  <ReorderControls
+                    index={idx}
+                    total={story.pillars.length}
+                    onMove={(dir) => setPillars(moveItem(story.pillars, idx, dir))}
+                    onDelete={() => setPillars(story.pillars.filter((_, i) => i !== idx))}
+                  />
+                </div>
                 <FieldInput
                   label="Pillar Title"
                   value={pillar.title}
+                  maxLength={TEXT_LIMITS.short}
                   onChange={(v) =>
                     setPillars(story.pillars.map((p, i) => (i === idx ? { ...p, title: v } : p)))
                   }
@@ -509,6 +541,7 @@ export const StoryAndLinksTab: React.FC<{
                   label="Description"
                   rows={2}
                   value={pillar.description}
+                  maxLength={TEXT_LIMITS.note}
                   onChange={(v) =>
                     setPillars(
                       story.pillars.map((p, i) => (i === idx ? { ...p, description: v } : p))
@@ -522,18 +555,19 @@ export const StoryAndLinksTab: React.FC<{
       </SectionCard>
 
       <SectionCard
-        title="Streaming Platform Links"
+        title={`Streaming Platform Links (${draft.streamingLinks.length}/${COLLECTION_CAPS.streamingLinks})`}
         subtitle="Displayed in the Hero strip, Releases section, and Footer."
         action={
           <button
             type="button"
+            disabled={draft.streamingLinks.length >= COLLECTION_CAPS.streamingLinks}
             onClick={() =>
               setStreamingLinks([
                 ...draft.streamingLinks,
                 { label: 'BANDCAMP', split: ['BAND', 'CAMP'], href: 'https://' },
               ])
             }
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Platform</span>

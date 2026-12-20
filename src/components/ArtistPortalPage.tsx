@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -16,9 +16,15 @@ import {
   Sparkles,
   UserCheck,
   AlertCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { PortfolioData } from '../data/catalog';
+import {
+  FILE_LIMITS,
+  formatBytes,
+  validatePortfolioLimits,
+} from '../data/portalLimits';
 import { PortalMode } from './portal/PortalPrimitives';
 import { TracksAndReleasesTab } from './portal/TracksAndReleasesTab';
 import { GalleryAndStickersTab, LiveAndMvsTab } from './portal/MediaAndVisualsTabs';
@@ -212,8 +218,21 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
     URL.revokeObjectURL(url);
   };
 
+  const payloadBytes = useMemo(
+    () => new TextEncoder().encode(JSON.stringify(draft, null, 2) + '\n').length,
+    [draft]
+  );
+  const limitReport = useMemo(
+    () => validatePortfolioLimits(draft, payloadBytes),
+    [draft, payloadBytes]
+  );
+
   const handlePublish = async () => {
     if (publishing) return;
+    if (limitReport.errors.length > 0) {
+      setStatusBanner({ type: 'error', text: limitReport.errors[0] });
+      return;
+    }
     setPublishing(true);
     setStatusBanner(null);
 
@@ -346,6 +365,8 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
               </h1>
               <p className="font-mono-tech text-[10px] tracking-[0.14em] text-white/45 uppercase">
                 {mode === 'local-dev' ? 'LOCAL DEV WRITER' : 'VERCEL BLOB + GITHUB PUBLISH'}
+                {' · '}
+                {formatBytes(payloadBytes)} / {formatBytes(FILE_LIMITS.portfolioJsonMaxBytes)} JSON
                 {hasDraft ? ' · DRAFT PREVIEW ACTIVE' : ''}
               </p>
             </div>
@@ -382,9 +403,9 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
 
             <button
               type="button"
-              disabled={publishing}
+              disabled={publishing || limitReport.errors.length > 0}
               onClick={() => void handlePublish()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-5 py-2 font-mono-tech text-[11px] font-bold tracking-wider text-[#0B0C0E] uppercase hover:bg-[#fde047] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-5 py-2 font-mono-tech text-[11px] font-bold tracking-wider text-[#0B0C0E] uppercase hover:bg-[#fde047] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {publishing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -407,6 +428,26 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
       </header>
 
       <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 pt-6 space-y-6">
+        {limitReport.errors.length > 0 && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-red-400/40 bg-red-950/45 px-4 py-3 text-sm text-red-200"
+          >
+            <AlertCircle className="h-4 w-4 text-red-300 shrink-0 mt-0.5" />
+            <span>{limitReport.errors[0]}</span>
+          </div>
+        )}
+
+        {limitReport.errors.length === 0 && limitReport.warnings.length > 0 && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-2xl border border-[#FACC15]/35 bg-[#FACC15]/10 px-4 py-3 text-xs text-[#FACC15]"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>{limitReport.warnings.join(' ')}</span>
+          </div>
+        )}
+
         {statusBanner && (
           <div
             role="status"

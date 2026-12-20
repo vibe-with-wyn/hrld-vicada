@@ -1,7 +1,12 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
-import { PhotoItem, PortfolioData, StickerItem, VideoItem } from '../../data/catalog';
-import { flattenTracks } from '../../data/catalog';
+import { AlertTriangle, Plus } from 'lucide-react';
+import { PhotoItem, PortfolioData, StickerItem, VideoItem, flattenTracks } from '../../data/catalog';
+import {
+  GALLERY_MAX_FRAMES,
+  GALLERY_MAX_PAGES,
+  SOFT_WARN_COUNTS,
+  TEXT_LIMITS,
+} from '../../data/portalLimits';
 import {
   FieldInput,
   FieldSelect,
@@ -48,8 +53,8 @@ export const LiveAndMvsTab: React.FC<{
 
   return (
     <SectionCard
-      title="Performance & Music Videos"
-      subtitle="Manage clips in the 4-column interactive video grid. Upload MP4 cuts and poster images directly."
+      title={`Performance & Music Videos (${draft.videos.length})`}
+      subtitle="Upload 16s-30s trimmed clips (<= 15 MB). Longer videos automatically open the trimmer."
       action={
         <button
           type="button"
@@ -61,6 +66,14 @@ export const LiveAndMvsTab: React.FC<{
         </button>
       }
     >
+      {draft.videos.length > SOFT_WARN_COUNTS.videos && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-[#FACC15]/35 bg-[#FACC15]/10 px-4 py-2.5 text-xs text-[#FACC15]">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>
+            {draft.videos.length} clips exceeds the recommended {SOFT_WARN_COUNTS.videos} clips for light background preloading.
+          </span>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-5 gap-3.5">
         <FieldInput
           label="Section Heading"
@@ -241,6 +254,7 @@ export const LiveAndMvsTab: React.FC<{
               label="Caption Note"
               rows={2}
               value={video.note}
+              maxLength={TEXT_LIMITS.note}
               onChange={(v) =>
                 updateVideos(draft.videos.map((x, i) => (i === idx ? { ...x, note: v } : x)))
               }
@@ -263,14 +277,17 @@ export const GalleryAndStickersTab: React.FC<{
   const updateGallery = (next: PhotoItem[]) => onChange({ ...draft, gallery: next });
   const updateStickers = (next: StickerItem[]) => onChange({ ...draft, stickers: next });
 
+  const galleryAtCap = draft.gallery.length >= GALLERY_MAX_FRAMES;
+
   return (
     <div className="space-y-6">
       <SectionCard
-        title="Press & Street Frames"
-        subtitle="Add portraits, studio shots, or live photos to the Bento Gallery."
+        title={`Press & Street Frames (${draft.gallery.length}/${GALLERY_MAX_FRAMES})`}
+        subtitle={`Limited to ${GALLERY_MAX_PAGES} gallery pages (${GALLERY_MAX_FRAMES} frames max). Images auto-convert to lightweight WebP.`}
         action={
           <button
             type="button"
+            disabled={galleryAtCap}
             onClick={() =>
               updateGallery([
                 ...draft.gallery,
@@ -284,10 +301,10 @@ export const GalleryAndStickersTab: React.FC<{
                 },
               ])
             }
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 font-mono-tech text-xs font-bold text-[#0B0C0E] hover:bg-[#fde047] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add Photo</span>
+            <span>{galleryAtCap ? `Max ${GALLERY_MAX_FRAMES} Frames Reached` : 'Add Photo'}</span>
           </button>
         }
       >
@@ -417,8 +434,8 @@ export const GalleryAndStickersTab: React.FC<{
       </SectionCard>
 
       <SectionCard
-        title="Sticker Wall Artwork"
-        subtitle="Upload vector SVGs or transparent PNGs for the draggable sticker wall. SVGs stay vector automatically."
+        title={`Sticker Wall Artwork (${draft.stickers.length})`}
+        subtitle="Upload vector SVGs or transparent PNGs (<= 1 MB). SVGs stay vector automatically."
         action={
           <button
             type="button"
@@ -444,6 +461,14 @@ export const GalleryAndStickersTab: React.FC<{
           </button>
         }
       >
+        {draft.stickers.length > SOFT_WARN_COUNTS.stickers && (
+          <div className="flex items-center gap-2.5 rounded-2xl border border-[#FACC15]/35 bg-[#FACC15]/10 px-4 py-2.5 text-xs text-[#FACC15]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>
+              {draft.stickers.length} stickers exceeds recommended {SOFT_WARN_COUNTS.stickers} stickers on the draggable board.
+            </span>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <FieldInput
             label="Section Title"

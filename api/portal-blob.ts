@@ -1,5 +1,6 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { isPortalAuthenticated, jsonResponse } from './_auth.js';
+import { getFolderUploadPolicy } from '../src/data/portalLimits.js';
 
 export async function POST(request: Request): Promise<Response> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
@@ -11,28 +12,14 @@ export async function POST(request: Request): Promise<Response> {
     const result = await handleUpload({
       body,
       request,
-      onBeforeGenerateToken: async () => {
+      onBeforeGenerateToken: async (pathname) => {
         if (!isPortalAuthenticated(request)) {
           throw new Error('Unauthorized');
         }
+        const policy = getFolderUploadPolicy(pathname);
         return {
-          allowedContentTypes: [
-            'image/webp',
-            'image/jpeg',
-            'image/png',
-            'image/svg+xml',
-            'image/gif',
-            'audio/mpeg',
-            'audio/mp3',
-            'audio/wav',
-            'audio/ogg',
-            'audio/mp4',
-            'audio/aac',
-            'video/mp4',
-            'video/webm',
-            'video/quicktime',
-          ],
-          maximumSizeInBytes: 45 * 1024 * 1024,
+          allowedContentTypes: policy.allowedMimeTypes,
+          maximumSizeInBytes: policy.maxBytes,
           addRandomSuffix: true,
         };
       },

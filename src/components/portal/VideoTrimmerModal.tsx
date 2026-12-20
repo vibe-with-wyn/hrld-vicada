@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Play, Scissors, Upload, X } from 'lucide-react';
+import { FILE_LIMITS, formatBytes } from '../../data/portalLimits';
 
-export const MIN_CLIP_SECONDS = 16;
-export const MAX_CLIP_SECONDS = 30;
+export const MIN_CLIP_SECONDS = FILE_LIMITS.videoTrimMinSeconds;
+export const MAX_CLIP_SECONDS = FILE_LIMITS.videoTrimMaxSeconds;
 export const LIGHTWEIGHT_VIDEO_BYTES = 12 * 1024 * 1024;
 
 function formatTime(sec: number): string {
@@ -10,10 +11,6 @@ function formatTime(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
-function formatMb(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function pickRecorderMimeType(): { mimeType: string; ext: 'mp4' | 'webm' } {
@@ -38,8 +35,7 @@ function pickRecorderMimeType(): { mimeType: string; ext: 'mp4' | 'webm' } {
 async function captureWebpPoster(video: HTMLVideoElement, seekTo: number): Promise<File | null> {
   try {
     await new Promise<void>((resolve) => {
-      const onSeeked = () => resolve();
-      video.addEventListener('seeked', onSeeked, { once: true });
+      video.addEventListener('seeked', () => resolve(), { once: true });
       video.currentTime = seekTo;
       window.setTimeout(resolve, 1200);
     });
@@ -55,9 +51,9 @@ async function captureWebpPoster(video: HTMLVideoElement, seekTo: number): Promi
 
     ctx.drawImage(video, 0, 0, width, height);
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), 'image/webp', 0.82)
+      canvas.toBlob((b) => resolve(b), 'image/webp', 0.8)
     );
-    if (!blob) return null;
+    if (!blob || blob.size > FILE_LIMITS.posterMaxBytes) return null;
     return new File([blob], `clip-poster-${Date.now()}.webp`, { type: 'image/webp' });
   } catch {
     return null;
@@ -79,6 +75,7 @@ export const VideoTrimmerModal: React.FC<{
   const [previewPlaying, setPreviewPlaying] = useState(true);
   const [trimming, setTrimming] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
+  const [statusLabel, setStatusLabel] = useState('Trimming & compressing clip...');
   const [trimError, setTrimError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,15 +94,31 @@ export const VideoTrimmerModal: React.FC<{
   const safeStart = Math.min(startSec, maxStart);
   const safeEnd = Math.min(srcDuration, safeStart + safeClipLen);
 
+  const exceedsSourceLimit =
+    file.size > FILE_LIMITS.videoSourceMaxBytes ||
+    srcDuration > FILE_LIMITS.videoSourceMaxSeconds;
+
   const alreadyLightweight =
-    srcDuration > 0 && srcDuration <= MAX_CLIP_SECONDS && file.size <= LIGHTWEIGHT_VIDEO_BYTES;
+    !exceedsSourceLimit &&
+    srcDuration > 0 &&
+    srcDuration <= MAX_CLIP_SECONDS &&
+    file.size <= LIGHTWEIGHT_VIDEO_BYTES;
 
   const handleLoadedMetadata = () => {
     const el = previewRef.current;
     if (!el || !Number.isFinite(el.duration)) return;
     const dur = el.duration;
     setSrcDuration(dur);
-    const defaultLen = Math.min(Math.max(Math.min(MIN_CLIP_SECONDS, dur), 20), Math.min(MAX_CLIP_SECONDS, dur));
+    if (dur > FILE_LIMITS.videoSourceMaxSeconds) {
+      setTrimError('Source video exceeds the 20-minute maximum input length.');
+      el.pause();
+      setPreviewPlaying(false);
+      return;
+    }
+    const defaultLen = Math.min(
+      Math.max(Math.min(MIN_CLIP_SECONDS, dur), 20),
+      Math.min(MAX_CLIP_SECONDS, dur)
+    );
     setClipLen(defaultLen);
     setStartSec(0);
     el.currentTime = 0;
@@ -141,21 +154,16 @@ export const VideoTrimmerModal: React.FC<{
   };
 
   const handleUseOriginal = async () => {
+    if (exceedsSourceLimit) return;
     const el = previewRef.current;
     const posterFile = el ? await captureWebpPoster(el, safeStart) : null;
     onConfirm(file, posterFile);
   };
 
-  const handleTrimAndCompress = async () => {
-    if (trimming || !videoUrl || srcDuration <= 0) return;
-    setTrimming(true);
-    setTrimError(null);
-    setProgressPct(0);
-    cancelExportRef.current = false;
-
-    previewRef.current?.pause();
-    setPreviewPlaying(false);
-
+  const encodeSegmentPass = async (
+    maxDim: number,
+    videoBitsPerSecond: number
+  ): Promise<{ blob: Blob; ext: 'mp4' | 'webm'; posterFile: File | null }> => {
     const exportVideo = document.createElement('video');
     exportVideo.playsInline = true;
     exportVideo.preload = 'auto';
@@ -181,7 +189,7 @@ export const VideoTrimmerModal: React.FC<{
 
       const srcW = exportVideo.videoWidth || 1280;
       const srcH = exportVideo.videoHeight || 720;
-      const scale = Math.min(1, 960 / Math.max(srcW, srcH));
+      const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
       const width = Math.max(2, Math.round(srcW * scale) & ~1);
       const height = Math.max(2, Math.round(srcH * scale) & ~1);
 
@@ -194,26 +202,26 @@ export const VideoTrimmerModal: React.FC<{
       const tracks: MediaStreamTrack[] = [...canvas.captureStream(30).getVideoTracks()];
 
       try {
-        const AudioCtx = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {
           audioCtx = new AudioCtx();
           const source = audioCtx.createMediaElementSource(exportVideo);
           const dest = audioCtx.createMediaStreamDestination();
           source.connect(dest);
           dest.stream.getAudioTracks().forEach((t) => tracks.push(t));
-          if (audioCtx.state === 'suspended') {
-            await audioCtx.resume();
-          }
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
         }
       } catch {
-        // Proceed cleanly as video-only if audio stream capture is unavailable
+        // Fallback to video-only when audio track capture is blocked
       }
 
       combinedStream = new MediaStream(tracks);
       const { mimeType, ext } = pickRecorderMimeType();
       const recorder = new MediaRecorder(combinedStream, {
         ...(mimeType ? { mimeType } : {}),
-        videoBitsPerSecond: 1_800_000,
+        videoBitsPerSecond,
         audioBitsPerSecond: 128_000,
       });
 
@@ -255,16 +263,8 @@ export const VideoTrimmerModal: React.FC<{
       };
       rafId = requestAnimationFrame(drawLoop);
 
-      const trimmedBlob = await stopPromise;
-      const baseName = file.name.replace(/\.[^.]+$/, '') || 'clip';
-      const trimmedFile = new File([trimmedBlob], `${baseName}-clip.${ext}`, {
-        type: trimmedBlob.type || `video/${ext}`,
-      });
-      onConfirm(trimmedFile, posterFile);
-    } catch (err) {
-      if (!cancelExportRef.current) {
-        setTrimError((err as Error).message || 'Could not trim video');
-      }
+      const blob = await stopPromise;
+      return { blob, ext, posterFile };
     } finally {
       cancelAnimationFrame(rafId);
       exportVideo.pause();
@@ -273,6 +273,44 @@ export const VideoTrimmerModal: React.FC<{
       if (audioCtx && audioCtx.state !== 'closed') {
         audioCtx.close().catch(() => {});
       }
+    }
+  };
+
+  const handleTrimAndCompress = async () => {
+    if (trimming || !videoUrl || srcDuration <= 0 || exceedsSourceLimit) return;
+    setTrimming(true);
+    setTrimError(null);
+    setProgressPct(0);
+    setStatusLabel('Trimming & compressing clip...');
+    cancelExportRef.current = false;
+
+    previewRef.current?.pause();
+    setPreviewPlaying(false);
+
+    try {
+      let result = await encodeSegmentPass(960, 1_800_000);
+      if (result.blob.size > FILE_LIMITS.videoUploadMaxBytes) {
+        setProgressPct(0);
+        setStatusLabel('Clip exceeded 15 MB — optimizing at 720p lightweight bitrate...');
+        result = await encodeSegmentPass(720, 1_100_000);
+      }
+
+      if (result.blob.size > FILE_LIMITS.videoUploadMaxBytes) {
+        throw new Error(
+          `Trimmed clip (${formatBytes(result.blob.size)}) still exceeds the ${formatBytes(FILE_LIMITS.videoUploadMaxBytes)} upload limit. Shorten the clip length.`
+        );
+      }
+
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'clip';
+      const trimmedFile = new File([result.blob], `${baseName}-clip.${result.ext}`, {
+        type: result.blob.type || `video/${result.ext}`,
+      });
+      onConfirm(trimmedFile, result.posterFile);
+    } catch (err) {
+      if (!cancelExportRef.current) {
+        setTrimError((err as Error).message || 'Could not trim video');
+      }
+    } finally {
       setTrimming(false);
     }
   };
@@ -291,7 +329,7 @@ export const VideoTrimmerModal: React.FC<{
               TRIM &amp; OPTIMIZE CLIP
             </h3>
             <p className="mt-1 text-xs text-white/65">
-              Select a lightweight 16s–30s highlight clip (auto-compressed + WebP poster generated).
+              Select a lightweight 16s–30s highlight clip (auto-compressed &lt;= 15 MB + WebP poster).
             </p>
           </div>
           <button
@@ -328,11 +366,11 @@ export const VideoTrimmerModal: React.FC<{
             <span>{previewPlaying ? 'PAUSE PREVIEW' : 'PREVIEW SEGMENT'}</span>
           </button>
           <span className="absolute bottom-3 right-3 rounded-full bg-black/75 px-3 py-1 font-mono-tech text-[11px] text-white/80">
-            Source: {formatTime(srcDuration)} · {formatMb(file.size)}
+            Source: {formatTime(srcDuration)} · {formatBytes(file.size)}
           </span>
         </div>
 
-        {srcDuration > 0 && (
+        {srcDuration > 0 && !exceedsSourceLimit && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4">
             <label className="space-y-1.5">
               <div className="flex justify-between font-mono-tech text-[10px] font-bold tracking-wider text-white/70 uppercase">
@@ -383,7 +421,7 @@ export const VideoTrimmerModal: React.FC<{
         {trimming && (
           <div className="space-y-2">
             <div className="flex justify-between font-mono-tech text-xs text-[#FACC15]">
-              <span>Trimming &amp; compressing clip cleanly...</span>
+              <span>{statusLabel}</span>
               <span>{progressPct}%</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
@@ -415,7 +453,7 @@ export const VideoTrimmerModal: React.FC<{
 
           <button
             type="button"
-            disabled={trimming || srcDuration <= 0}
+            disabled={trimming || srcDuration <= 0 || exceedsSourceLimit}
             onClick={() => void handleTrimAndCompress()}
             className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-5 py-2.5 font-mono-tech text-xs font-bold tracking-wider text-[#0B0C0E] uppercase hover:bg-[#fde047] disabled:opacity-50 cursor-pointer"
           >

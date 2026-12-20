@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PhotoItem } from '../data/catalog';
+import { GALLERY_PAGE_SIZE } from '../data/portalLimits';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ScrollMorphBlock } from './ScrollMorphStage';
 
-// Keep Page 1 sized to the original 14-frame bento showcase
-const PAGE_SIZE = 14;
+// Keep each bento gallery page sized to GALLERY_PAGE_SIZE (14 frames/page, capped at 3 pages)
+const PAGE_SIZE = GALLERY_PAGE_SIZE;
 
 const TiltPhotoCard: React.FC<{ item: PhotoItem; onSelect: (p: PhotoItem) => void }> = ({
   item,

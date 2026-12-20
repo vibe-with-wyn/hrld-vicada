@@ -48,10 +48,15 @@ export async function optimizeImageToWebp(
   }
 }
 
+export interface AudioMetadataResult {
+  formatted: string;
+  seconds: number;
+}
+
 /**
- * Extracts formatted duration (`m:ss`) from an uploaded audio file via browser Audio metadata.
+ * Extracts duration (`m:ss` and raw seconds) from an uploaded audio file via browser Audio metadata.
  */
-export async function readAudioDuration(file: File): Promise<string | null> {
+export async function readAudioMetadata(file: File): Promise<AudioMetadataResult | null> {
   if (!file.type.startsWith('audio/')) return null;
 
   const objectUrl = URL.createObjectURL(file);
@@ -74,10 +79,18 @@ export async function readAudioDuration(file: File): Promise<string | null> {
     if (!Number.isFinite(seconds) || seconds <= 0) return null;
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return {
+      formatted: `${mins}:${secs.toString().padStart(2, '0')}`,
+      seconds,
+    };
   } catch {
     return null;
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+export async function readAudioDuration(file: File): Promise<string | null> {
+  const meta = await readAudioMetadata(file);
+  return meta ? meta.formatted : null;
 }
