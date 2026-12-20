@@ -15,7 +15,7 @@
       ]
     },
     {
-      "source": "/(hrld-statue-bust.bin|hrld-statue-detail.webp|hrld-type-left.webp|hrld-type-right.webp|favicon-eye.svg)",
+      "source": "/(hrld-statue-bust.bin|hrld-statue-detail.webp|hrld-type-left.webp|hrld-type-right.webp|favicon-eye.svg|favicon.ico|favicon.png|apple-touch-icon.png)",
       "headers": [
         {
           "key": "Cache-Control",
