@@ -364,7 +364,7 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
                 HRLD VICADA <span className="text-[#FACC15]">ADMIN PORTAL</span>
               </h1>
               <p className="font-mono-tech text-[10px] tracking-[0.14em] text-white/45 uppercase">
-                {mode === 'local-dev' ? 'LOCAL DEV WRITER' : 'VERCEL BLOB + GITHUB PUBLISH'}
+                {mode === 'local-dev' ? 'LOCAL MODE' : 'LIVE CLOUD PORTAL'}
                 {' · '}
                 {formatBytes(payloadBytes)} / {formatBytes(FILE_LIMITS.portfolioJsonMaxBytes)} JSON
                 {hasDraft ? ' · DRAFT PREVIEW ACTIVE' : ''}
@@ -395,10 +395,11 @@ export const ArtistPortalPage: React.FC<{ onExitPortal: () => void }> = ({ onExi
             <button
               type="button"
               onClick={handleDownloadJson}
+              title="Download a local portfolio.json backup"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#12161C] px-3.5 py-2 font-mono-tech text-[11px] font-bold text-white/80 hover:border-white/40 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Export JSON</span>
+              <span>Save Backup</span>
             </button>
 
             <button

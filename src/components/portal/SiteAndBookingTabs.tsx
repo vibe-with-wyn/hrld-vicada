@@ -28,6 +28,13 @@ function moveItem<T>(list: T[], idx: number, dir: -1 | 1): T[] {
   return copy;
 }
 
+function splitPlatformLabel(label: string): [string, string] {
+  const clean = label.trim().toUpperCase();
+  if (!clean) return ['', ''];
+  const mid = Math.ceil(clean.length / 2);
+  return [clean.slice(0, mid), clean.slice(mid)];
+}
+
 export const HeroAndMarqueeTab: React.FC<{
   draft: PortfolioData;
   mode: PortalMode;
@@ -54,29 +61,34 @@ export const HeroAndMarqueeTab: React.FC<{
           <FieldInput
             label="Headline Line 1"
             value={hero.headlineLine1}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setHero({ headlineLine1: v })}
           />
           <FieldInput
             label="Headline Line 2"
             value={hero.headlineLine2}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setHero({ headlineLine2: v })}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <FieldInput
-            label="Subtitle Prefix"
+            label="Hero Intro Start"
             value={hero.subtitlePrefix}
+            maxLength={TEXT_LIMITS.note}
             onChange={(v) => setHero({ subtitlePrefix: v })}
           />
           <FieldInput
-            label="Subtitle Highlight"
+            label="Yellow Highlight Text"
             value={hero.subtitleHighlight}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setHero({ subtitleHighlight: v })}
           />
           <FieldInput
-            label="Subtitle Suffix"
+            label="Hero Intro End"
             value={hero.subtitleSuffix}
+            maxLength={TEXT_LIMITS.note}
             onChange={(v) => setHero({ subtitleSuffix: v })}
           />
         </div>
@@ -85,26 +97,38 @@ export const HeroAndMarqueeTab: React.FC<{
           <FieldInput
             label="Story Button Label"
             value={hero.storyCtaLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setHero({ storyCtaLabel: v })}
           />
           <FieldInput
             label="Featured Card Title"
             value={hero.featuredTitle}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setHero({ featuredTitle: v })}
           />
           <FieldInput
             label="Featured Card Subtitle"
             value={hero.featuredSubtitle}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setHero({ featuredSubtitle: v })}
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="flex items-end gap-2.5">
+            {hero.logoSrc && (
+              <img
+                src={hero.logoSrc}
+                alt="Hero logo preview"
+                className="h-10 w-10 rounded-lg object-contain border border-white/15 bg-black p-1 shrink-0"
+              />
+            )}
             <div className="flex-1">
               <FieldInput
                 label="Hero Logo Image URL"
+                type="url"
                 value={hero.logoSrc}
+                maxLength={TEXT_LIMITS.url}
                 onChange={(v) => setHero({ logoSrc: v })}
               />
             </div>
@@ -119,10 +143,19 @@ export const HeroAndMarqueeTab: React.FC<{
           </div>
 
           <div className="flex items-end gap-2.5">
+            {hero.featuredImage && (
+              <img
+                src={hero.featuredImage}
+                alt="Featured card preview"
+                className="h-10 w-10 rounded-lg object-cover border border-white/15 shrink-0"
+              />
+            )}
             <div className="flex-1">
               <FieldInput
                 label="Featured Card Image URL"
+                type="url"
                 value={hero.featuredImage}
+                maxLength={TEXT_LIMITS.url}
                 onChange={(v) => setHero({ featuredImage: v })}
               />
             </div>
@@ -164,10 +197,19 @@ export const HeroAndMarqueeTab: React.FC<{
           </div>
 
           <div className="flex items-end gap-2.5">
+            {hero.backdropPoster && (
+              <img
+                src={hero.backdropPoster}
+                alt="Hero backdrop poster"
+                className="h-10 w-14 rounded-lg object-cover border border-white/15 shrink-0"
+              />
+            )}
             <div className="flex-1">
               <FieldInput
                 label="Hero Backdrop Poster URL"
+                type="url"
                 value={hero.backdropPoster}
+                maxLength={TEXT_LIMITS.url}
                 onChange={(v) => setHero({ backdropPoster: v })}
               />
             </div>
@@ -199,10 +241,19 @@ export const HeroAndMarqueeTab: React.FC<{
         }
       >
         <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          {draft.marquee.dividerIconSrc && (
+            <img
+              src={draft.marquee.dividerIconSrc}
+              alt="Marquee ribbon icon"
+              className="h-10 w-10 rounded-lg object-contain border border-white/15 bg-black p-1 shrink-0"
+            />
+          )}
           <div className="flex-1">
             <FieldInput
-              label="Divider Icon URL"
+              label="Ribbon Divider Icon URL"
+              type="url"
               value={draft.marquee.dividerIconSrc}
+              maxLength={TEXT_LIMITS.url}
               onChange={(v) =>
                 onChange({ ...draft, marquee: { ...draft.marquee, dividerIconSrc: v } })
               }
@@ -225,8 +276,9 @@ export const HeroAndMarqueeTab: React.FC<{
             <div key={`${item.text}-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-6">
                 <FieldInput
-                  label={`Token ${idx + 1}`}
+                  label={`Marquee Text ${idx + 1}`}
                   value={item.text}
+                  maxLength={TEXT_LIMITS.short}
                   onChange={(v) =>
                     setMarqueeItems(
                       draft.marquee.items.map((m, i) => (i === idx ? { ...m, text: v } : m))
@@ -267,48 +319,54 @@ export const HeroAndMarqueeTab: React.FC<{
       </SectionCard>
 
       <SectionCard
-        title="Navigation & SoundGate Preloader"
-        subtitle="Update top bar labels and loading phase messages on the 3D entrance."
+        title="Top Navigation & Opening Screen"
+        subtitle="Customize menu bar labels and loading messages shown on the 3D entrance."
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <FieldInput
-            label="Nav Releases"
+            label="Menu: Releases"
             value={nav.releasesLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, nav: { ...nav, releasesLabel: v } } })
             }
           />
           <FieldInput
-            label="Nav Live & MVs"
+            label="Menu: Live & MVs"
             value={nav.liveMvsLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, nav: { ...nav, liveMvsLabel: v } } })
             }
           />
           <FieldInput
-            label="Nav Sticker Wall"
+            label="Menu: Sticker Wall"
             value={nav.stickerWallLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, nav: { ...nav, stickerWallLabel: v } } })
             }
           />
           <FieldInput
-            label="Nav Gallery"
+            label="Menu: Gallery"
             value={nav.galleryLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, nav: { ...nav, galleryLabel: v } } })
             }
           />
           <FieldInput
-            label="Nav Booking CTA"
+            label="Top Bar Booking Button"
             value={nav.bookingCtaLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, nav: { ...nav, bookingCtaLabel: v } } })
             }
           />
           <FieldInput
-            label="Gate Sound On Label"
+            label="Entrance 'Sound On' Button"
             value={pre.soundOnLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, preloader: { ...pre, soundOnLabel: v } } })
             }
@@ -316,15 +374,17 @@ export const HeroAndMarqueeTab: React.FC<{
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <FieldInput
-            label="Gate Preload Core Copy"
+            label="Opening Loading Text 1"
             value={pre.coreText}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, preloader: { ...pre, coreText: v } } })
             }
           />
           <FieldInput
-            label="Gate Preload Music Copy"
+            label="Opening Loading Text 2"
             value={pre.musicText}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) =>
               onChange({ ...draft, site: { ...draft.site, preloader: { ...pre, musicText: v } } })
             }
@@ -381,10 +441,19 @@ export const StoryAndLinksTab: React.FC<{
         />
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          {story.heroImage && (
+            <img
+              src={story.heroImage}
+              alt="Story portrait preview"
+              className="h-11 w-11 rounded-lg object-cover border border-white/15 shrink-0"
+            />
+          )}
           <div className="flex-1">
             <FieldInput
               label="Story Portrait URL"
+              type="url"
               value={story.heroImage}
+              maxLength={TEXT_LIMITS.url}
               onChange={(v) => setStory({ heroImage: v })}
             />
           </div>
@@ -473,10 +542,19 @@ export const StoryAndLinksTab: React.FC<{
               />
 
               <div className="flex items-end gap-2.5">
+                {ch.image && (
+                  <img
+                    src={ch.image}
+                    alt={ch.title}
+                    className="h-10 w-14 rounded-lg object-cover border border-white/15 shrink-0"
+                  />
+                )}
                 <div className="flex-1">
                   <FieldInput
                     label="Chapter Image URL"
+                    type="url"
                     value={ch.image}
+                    maxLength={TEXT_LIMITS.url}
                     onChange={(v) =>
                       setChapters(story.chapters.map((c, i) => (i === idx ? { ...c, image: v } : c)))
                     }
@@ -579,11 +657,14 @@ export const StoryAndLinksTab: React.FC<{
             <div key={`${link.label}-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-3">
                 <FieldInput
-                  label="Label"
+                  label="Platform Name"
                   value={link.label}
+                  maxLength={TEXT_LIMITS.short}
                   onChange={(v) =>
                     setStreamingLinks(
-                      draft.streamingLinks.map((l, i) => (i === idx ? { ...l, label: v } : l))
+                      draft.streamingLinks.map((l, i) =>
+                        i === idx ? { ...l, label: v, split: splitPlatformLabel(v) } : l
+                      )
                     )
                   }
                 />
@@ -593,6 +674,7 @@ export const StoryAndLinksTab: React.FC<{
                   label="Profile / Artist URL"
                   type="url"
                   value={link.href}
+                  maxLength={TEXT_LIMITS.url}
                   onChange={(v) =>
                     setStreamingLinks(
                       draft.streamingLinks.map((l, i) => (i === idx ? { ...l, href: v } : l))
@@ -644,50 +726,57 @@ export const BookingAndFooterTab: React.FC<{
             label="Management Email"
             type="email"
             value={booking.managementEmail}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setBooking({ managementEmail: v })}
           />
           <FieldInput
-            label="Modal Title"
+            label="Booking Form Title"
             value={booking.modalTitle}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setBooking({ modalTitle: v })}
           />
         </div>
 
         <FieldInput
-          label="Modal Subtitle"
+          label="Booking Form Subtitle"
           value={booking.modalSubtitle}
+          maxLength={TEXT_LIMITS.note}
           onChange={(v) => setBooking({ modalSubtitle: v })}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <FieldInput
-            label="Messenger Mobile URL (m.me)"
+            label="Messenger Mobile Link (m.me)"
             type="url"
             value={booking.messengerMobileUrl}
+            maxLength={TEXT_LIMITS.url}
             onChange={(v) => setBooking({ messengerMobileUrl: v })}
           />
           <FieldInput
-            label="Messenger Desktop URL (facebook.com/messages)"
+            label="Messenger Desktop Link (Facebook Messages)"
             type="url"
             value={booking.messengerDesktopUrl}
+            maxLength={TEXT_LIMITS.url}
             onChange={(v) => setBooking({ messengerDesktopUrl: v })}
           />
         </div>
       </SectionCard>
 
       <SectionCard
-        title="Footer & Credits"
-        subtitle="Manage the footer headline, booking CTA, artist mark, and developer credit."
+        title="Footer Section"
+        subtitle="Manage the footer headline, booking button, footer logo, and copyright name."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <FieldInput
             label="Footer Headline"
             value={footer.headline}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setFooter({ headline: v })}
           />
           <FieldInput
-            label="Footer Booking Button Label"
+            label="Footer Booking Button Text"
             value={footer.bookingCtaLabel}
+            maxLength={TEXT_LIMITS.short}
             onChange={(v) => setFooter({ bookingCtaLabel: v })}
           />
         </div>
@@ -696,14 +785,24 @@ export const BookingAndFooterTab: React.FC<{
           label="Footer Subtitle"
           rows={2}
           value={footer.subtitle}
+          maxLength={TEXT_LIMITS.paragraph}
           onChange={(v) => setFooter({ subtitle: v })}
         />
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          {footer.logoSrc && (
+            <img
+              src={footer.logoSrc}
+              alt="Footer logo preview"
+              className="h-10 w-10 rounded-lg object-contain border border-white/15 bg-black p-1 shrink-0"
+            />
+          )}
           <div className="flex-1">
             <FieldInput
               label="Footer Logo URL"
+              type="url"
               value={footer.logoSrc}
+              maxLength={TEXT_LIMITS.url}
               onChange={(v) => setFooter({ logoSrc: v })}
             />
           </div>
@@ -720,6 +819,7 @@ export const BookingAndFooterTab: React.FC<{
         <FieldInput
           label="Copyright Name"
           value={footer.copyrightName}
+          maxLength={TEXT_LIMITS.short}
           onChange={(v) => setFooter({ copyrightName: v })}
         />
       </SectionCard>

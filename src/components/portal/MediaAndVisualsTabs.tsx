@@ -84,6 +84,7 @@ export const LiveAndMvsTab: React.FC<{
         <FieldInput
           label="Section Heading"
           value={draft.site.visualsSection.sectionTitle}
+          maxLength={TEXT_LIMITS.short}
           onChange={(v) =>
             onChange({
               ...draft,
@@ -95,8 +96,9 @@ export const LiveAndMvsTab: React.FC<{
           }
         />
         <FieldInput
-          label="Corner Tag"
+          label="Top-Right Corner Badge"
           value={draft.site.visualsSection.voidTag}
+          maxLength={TEXT_LIMITS.short}
           onChange={(v) =>
             onChange({
               ...draft,
@@ -108,8 +110,9 @@ export const LiveAndMvsTab: React.FC<{
           }
         />
         <FieldInput
-          label="All Tab Label"
+          label="All Filter Label"
           value={draft.site.visualsSection.allTabLabel}
+          maxLength={TEXT_LIMITS.short}
           onChange={(v) =>
             onChange({
               ...draft,
@@ -121,8 +124,9 @@ export const LiveAndMvsTab: React.FC<{
           }
         />
         <FieldInput
-          label="MV Tab Label"
+          label="MV Filter Label"
           value={draft.site.visualsSection.mvTabLabel}
+          maxLength={TEXT_LIMITS.short}
           onChange={(v) =>
             onChange({
               ...draft,
@@ -134,8 +138,9 @@ export const LiveAndMvsTab: React.FC<{
           }
         />
         <FieldInput
-          label="Live Tab Label"
+          label="Live Filter Label"
           value={draft.site.visualsSection.liveTabLabel}
+          maxLength={TEXT_LIMITS.short}
           onChange={(v) =>
             onChange({
               ...draft,
@@ -155,9 +160,18 @@ export const LiveAndMvsTab: React.FC<{
             className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4 space-y-3.5"
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
-                {video.code} · {video.title}
-              </span>
+              <div className="flex items-center gap-3 min-w-0">
+                {video.poster && (
+                  <img
+                    src={video.poster}
+                    alt={video.title}
+                    className="h-11 w-20 rounded-lg object-cover border border-white/15 shrink-0"
+                  />
+                )}
+                <span className="truncate font-mono-tech text-xs font-bold text-[#FACC15]">
+                  {video.code} · {video.title}
+                </span>
+              </div>
               <ReorderControls
                 index={idx}
                 total={draft.videos.length}
@@ -170,13 +184,15 @@ export const LiveAndMvsTab: React.FC<{
               <FieldInput
                 label="Title"
                 value={video.title}
+                maxLength={TEXT_LIMITS.short}
                 onChange={(v) =>
                   updateVideos(draft.videos.map((x, i) => (i === idx ? { ...x, title: v } : x)))
                 }
               />
               <FieldInput
-                label="Code"
+                label="Clip Code (e.g. MV 01)"
                 value={video.code}
+                maxLength={TEXT_LIMITS.short}
                 onChange={(v) =>
                   updateVideos(draft.videos.map((x, i) => (i === idx ? { ...x, code: v } : x)))
                 }
@@ -203,7 +219,9 @@ export const LiveAndMvsTab: React.FC<{
                 <div className="flex-1">
                   <FieldInput
                     label="Clip Video URL (16s-30s)"
+                    type="url"
                     value={video.src}
+                    maxLength={TEXT_LIMITS.url}
                     onChange={(v) =>
                       updateVideos(draft.videos.map((x, i) => (i === idx ? { ...x, src: v } : x)))
                     }
@@ -233,7 +251,9 @@ export const LiveAndMvsTab: React.FC<{
                 <div className="flex-1">
                   <FieldInput
                     label="Poster Image URL"
+                    type="url"
                     value={video.poster}
+                    maxLength={TEXT_LIMITS.url}
                     onChange={(v) =>
                       updateVideos(
                         draft.videos.map((x, i) => (i === idx ? { ...x, poster: v } : x))

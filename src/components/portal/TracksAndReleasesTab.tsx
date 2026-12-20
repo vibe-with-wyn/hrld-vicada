@@ -395,10 +395,21 @@ export const TracksAndReleasesTab: React.FC<{
                 key={track.id}
                 className="rounded-2xl border border-white/10 bg-[#0B0C0E]/75 p-4 space-y-4"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
-                    #{track.number} · {track.title || 'Untitled Track'}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono-tech text-xs font-bold text-[#FACC15]">
+                      #{track.number} · {track.title || 'Untitled Track'}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] ${
+                        track.src
+                          ? 'bg-[#0D4F2B]/70 text-[#22C55E]'
+                          : 'bg-[#FACC15]/15 text-[#FACC15]'
+                      }`}
+                    >
+                      {track.src ? 'Audio Ready' : 'Needs Audio'}
+                    </span>
+                  </div>
                   <ReorderControls
                     index={idx}
                     total={activeTracks.length}
@@ -421,7 +432,8 @@ export const TracksAndReleasesTab: React.FC<{
                     }
                   />
                   <FieldInput
-                    label="Duration (m:ss)"
+                    label="Length (m:ss)"
+                    hint="Auto-fills on upload"
                     value={track.duration}
                     maxLength={16}
                     onChange={(v) =>
@@ -476,19 +488,40 @@ export const TracksAndReleasesTab: React.FC<{
                   />
                 </div>
 
+                {track.src && (
+                  <audio
+                    controls
+                    preload="none"
+                    src={track.src}
+                    aria-label={`Preview ${track.title}`}
+                    className="h-8 w-full max-w-sm opacity-90"
+                  />
+                )}
+
                 {isSinglesSelected && (
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end pt-1">
-                    <div className="sm:col-span-9">
-                      <FieldInput
-                        label="Single Cover Image URL"
-                        value={track.coverSrc ?? ''}
-                        placeholder="/Artist/14.jpg"
-                        onChange={(v) =>
-                          updateActiveTracks(
-                            activeTracks.map((t, i) => (i === idx ? { ...t, coverSrc: v } : t))
-                          )
-                        }
-                      />
+                    <div className="sm:col-span-9 flex items-end gap-3">
+                      {track.coverSrc && (
+                        <img
+                          src={track.coverSrc}
+                          alt={track.title}
+                          className="h-10 w-10 rounded-lg object-cover border border-white/15 shrink-0"
+                        />
+                      )}
+                      <div className="flex-1">
+                        <FieldInput
+                          label="Single Cover Image URL"
+                          type="url"
+                          value={track.coverSrc ?? ''}
+                          maxLength={TEXT_LIMITS.url}
+                          placeholder="/Artist/14.jpg"
+                          onChange={(v) =>
+                            updateActiveTracks(
+                              activeTracks.map((t, i) => (i === idx ? { ...t, coverSrc: v } : t))
+                            )
+                          }
+                        />
+                      </div>
                     </div>
                     <div className="sm:col-span-3">
                       <UploadAssetButton
@@ -573,7 +606,7 @@ export const TracksAndReleasesTab: React.FC<{
 
         <details className="rounded-2xl border border-white/10 bg-[#0B0C0E]/55 p-4">
           <summary className="cursor-pointer font-mono-tech text-xs font-bold tracking-wider text-white/75 hover:text-[#FACC15]">
-            UPCOMING WHEEL PLACEHOLDERS ({draft.placeholderReleases.length})
+            UPCOMING SLOTS — TEMPORARY PREVIEWS ({draft.placeholderReleases.length})
           </summary>
           <div className="mt-4 space-y-3">
             {draft.placeholderReleases.map((ph, idx) => (
