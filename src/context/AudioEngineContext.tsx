@@ -46,7 +46,10 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!audio) return;
 
     if (!audioCtxRef.current) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
       audioCtxRef.current = new AudioCtx();
     }
     if (audioCtxRef.current.state === 'suspended') {
@@ -83,6 +86,7 @@ export const AudioEngineProvider: React.FC<{ children: React.ReactNode }> = ({ c
       setCurrentIndex((prev) => {
         const nextIdx = (prev + 1) % list.length;
         audio.src = list[nextIdx].src;
+        audio.currentTime = 0;
         audio.play().catch(() => setIsPlaying(false));
         return nextIdx;
       });

@@ -102,16 +102,23 @@ export const Album7665Section: React.FC<{
     }
   }, [releaseTab, releases, selectedTrackId]);
 
-  // Keep selected song synced only when currentTrack actually changes (avoids overriding manual wheel/tab browsing)
+  // Keep active release (left wheel & right tracklist) and header tab synced whenever currentTrack changes
   useEffect(() => {
     if (lastTrackIdRef.current === currentTrack.id) return;
     lastTrackIdRef.current = currentTrack.id;
     setSelectedTrackId(currentTrack.id);
     const owning = releases.find((r) => r.tracks.some((t) => t.id === currentTrack.id));
-    if (owning && releaseTab !== 'SINGLE') {
-      setActiveReleaseId(owning.id);
+    if (owning) {
+      setActiveReleaseId((prevId) => {
+        if (prevId !== owning.id && tracklistScrollRef.current) {
+          tracklistScrollRef.current.scrollTop = 0;
+        }
+        return owning.id;
+      });
+      prevTabRef.current = owning.releaseType;
+      onChangeTabRef.current(owning.releaseType);
     }
-  }, [currentTrack.id, releases, releaseTab]);
+  }, [currentTrack.id, releases]);
 
   const activeReleaseIdx = useMemo(() => {
     if (releases.length === 0) return 0;
