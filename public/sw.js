@@ -1,5 +1,6 @@
-const SHELL_CACHE = 'hrld-shell-v1';
-const MEDIA_CACHE = 'hrld-media-v1';
+const BUILD_ID = '__HRLD_BUILD_ID__';
+const SHELL_CACHE = `hrld-shell-${BUILD_ID}`;
+const MEDIA_CACHE = `hrld-media-${BUILD_ID}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
 const CORE_PRECACHE = [
@@ -14,7 +15,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(MEDIA_CACHE)
-      .then((cache) => cache.addAll(CORE_PRECACHE))
+      .then((cache) =>
+        Promise.allSettled(
+          CORE_PRECACHE.map((url) =>
+            fetch(url, { cache: 'no-cache' }).then((res) => {
+              if (res && res.ok && res.status === 200) {
+                return cache.put(url, res);
+              }
+            })
+          )
+        )
+      )
       .catch(() => {})
       .then(() => self.skipWaiting())
   );
@@ -28,6 +39,12 @@ self.addEventListener('activate', (event) => {
         Promise.all(keys.filter((k) => !ACTIVE_CACHES.has(k)).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => {
+        clients.forEach((client) =>
+          client.postMessage({ type: 'HRLD_SW_UPDATED', buildId: BUILD_ID })
+        );
+      })
   );
 });
 
@@ -55,7 +72,11 @@ function isMediaPath(pathname) {
 async function handleRangeFromCache(request, cache) {
   const cached = await cache.match(request.url, { ignoreVary: true });
   if (!cached || cached.status !== 200) {
-    return fetch(request);
+    return fetch(
+      request.url.startsWith(self.location.origin)
+        ? new Request(request, { cache: 'no-cache' })
+        : request
+    );
   }
 
   const buf = await cached.arrayBuffer();
@@ -94,18 +115,30 @@ async function handleRangeFromCache(request, cache) {
 }
 
 async function cacheFirst(request, cacheName) {
+  const reqUrl = new URL(request.url);
+  if (reqUrl.searchParams.has('cb')) {
+    return fetch(new Request(request.url, { cache: 'no-cache' }));
+  }
+
   const cache = await caches.open(cacheName);
 
   if (request.headers.has('range')) {
     return handleRangeFromCache(request, cache);
   }
 
-  const cached = await cache.match(request, { ignoreVary: true });
-  if (cached) {
-    return cached;
+  const forceRevalidate = request.cache === 'no-cache' || request.cache === 'reload';
+  if (!forceRevalidate) {
+    const cached = await cache.match(request, { ignoreVary: true });
+    if (cached) {
+      return cached;
+    }
   }
 
-  const res = await fetch(request);
+  const res = await fetch(
+    request.url.startsWith(self.location.origin)
+      ? new Request(request.url, { cache: 'no-cache' })
+      : request
+  );
   if (res && res.ok && res.status === 200 && res.type !== 'opaque') {
     cache.put(request, res.clone()).catch(() => {});
   }
@@ -148,10 +181,12 @@ self.addEventListener('fetch', (event) => {
   // Never intercept portal API endpoints
   if (url.pathname.startsWith('/api/')) return;
 
-  // Always network-first for HTML page navigations & sw.js itself
+  // Always network-first for HTML page navigations & sw.js itself (bypass HTTP cache)
   if (request.mode === 'navigate' || url.pathname === '/index.html' || url.pathname === '/sw.js') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(url.pathname === '/sw.js' ? new Request(request.url, { cache: 'no-store' }) : request, {
+        cache: 'no-store',
+      }).catch(() => caches.match('/index.html'))
     );
     return;
   }

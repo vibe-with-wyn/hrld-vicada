@@ -156,8 +156,27 @@ function localPortalDevPlugin(): Plugin {
   };
 }
 
+const BUILD_STAMP = Date.now().toString(36);
+
+function stampServiceWorkerPlugin(): Plugin {
+  return {
+    name: 'hrld-stamp-sw',
+    apply: 'build',
+    closeBundle() {
+      const distSwPath = path.resolve(process.cwd(), 'dist/sw.js');
+      if (!fs.existsSync(distSwPath)) return;
+      const content = fs.readFileSync(distSwPath, 'utf8');
+      const stamped = content.replaceAll('__HRLD_BUILD_ID__', BUILD_STAMP);
+      fs.writeFileSync(distSwPath, stamped, 'utf8');
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localPortalDevPlugin()],
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(BUILD_STAMP),
+  },
+  plugins: [react(), tailwindcss(), localPortalDevPlugin(), stampServiceWorkerPlugin()],
   build: {
     target: 'esnext',
     rollupOptions: {

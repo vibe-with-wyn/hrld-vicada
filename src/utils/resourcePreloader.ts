@@ -22,7 +22,11 @@ export interface PreloadProgress {
   done: boolean;
 }
 
-const MEDIA_CACHE = 'hrld-media-v1';
+declare const __APP_BUILD_ID__: string | undefined;
+
+export const ACTIVE_BUILD_ID = typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
+export const MEDIA_CACHE = `hrld-media-${ACTIVE_BUILD_ID}`;
+export const SHELL_CACHE = `hrld-shell-${ACTIVE_BUILD_ID}`;
 
 const CORE_ASSETS = [
   '/hrld-statue-bust.bin?v=5',
@@ -164,10 +168,32 @@ function warmDecodeImage(url: string): Promise<void> {
   });
 }
 
+/**
+ * Removes older Service Worker shell & media caches from previous deployments.
+ * Returns true if any stale cache bucket was removed so callers can bypass stale SW responses.
+ */
+export async function purgeStaleCaches(): Promise<boolean> {
+  if (typeof caches === 'undefined') return false;
+  try {
+    const existingKeys = await caches.keys();
+    const staleKeys = existingKeys.filter(
+      (key) =>
+        (key.startsWith('hrld-media-') && key !== MEDIA_CACHE) ||
+        (key.startsWith('hrld-shell-') && key !== SHELL_CACHE)
+    );
+    if (staleKeys.length === 0) return false;
+    await Promise.all(staleKeys.map((key) => caches.delete(key)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function fetchAndCacheEntry(
   entry: ResourceEntry,
   cache: Cache | null,
-  signal: AbortSignal
+  signal: AbortSignal,
+  bypassOldSw: boolean
 ): Promise<'cached' | 'fetched' | 'skipped'> {
   if (signal.aborted) return 'skipped';
 
@@ -190,9 +216,15 @@ async function fetchAndCacheEntry(
       }
     }
 
-    const res = await fetch(entry.url, {
+    const isSameOrigin = entry.url.startsWith('/');
+    const fetchUrl =
+      bypassOldSw && isSameOrigin
+        ? `${entry.url}${entry.url.includes('?') ? '&' : '?'}cb=${encodeURIComponent(ACTIVE_BUILD_ID)}`
+        : entry.url;
+
+    const res = await fetch(fetchUrl, {
       signal: timeoutCtrl.signal,
-      cache: 'force-cache',
+      cache: 'no-cache',
     });
     if (!res.ok) return 'skipped';
 
@@ -240,8 +272,10 @@ export async function preloadAndCacheAllResources(
   let cachedHits = 0;
 
   let cache: Cache | null = null;
+  let purgedStale = false;
   if (typeof caches !== 'undefined') {
     try {
+      purgedStale = await purgeStaleCaches();
       cache = await caches.open(MEDIA_CACHE);
     } catch {
       cache = null;
@@ -287,7 +321,7 @@ export async function preloadAndCacheAllResources(
         const idx = cursor++;
         if (idx >= queue.length) break;
         const entry = queue[idx];
-        const outcome = await fetchAndCacheEntry(entry, cache, signal);
+        const outcome = await fetchAndCacheEntry(entry, cache, signal, purgedStale);
         if (signal.aborted) break;
         loaded += 1;
         if (isEssential) {
