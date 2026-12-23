@@ -42,6 +42,7 @@ function isMediaPath(pathname) {
     pathname.startsWith('/Albums/') ||
     pathname.startsWith('/Artist/') ||
     pathname.startsWith('/EP/') ||
+    pathname.startsWith('/Single/') ||
     pathname.startsWith('/mv-clips/') ||
     pathname.startsWith('/Typography Art/') ||
     pathname.startsWith('/Typography%20Art/') ||

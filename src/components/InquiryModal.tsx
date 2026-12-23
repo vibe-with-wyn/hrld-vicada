@@ -546,7 +546,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
           ? `Facebook Messenger (${messengerHandle.trim()})`
           : `Email (${email.trim()})`;
     return [
-      `HRLD VICADA — ${kindLabel} Inquiry`,
+      `HRLD VICADA - ${kindLabel} Inquiry`,
       '',
       `From: ${name.trim()}`,
       `Reply Via: ${replyLine}`,
@@ -565,7 +565,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
 
   const buildMailtoHref = () => {
     const trimmedLoc = locationOrOrg.trim();
-    const subject = `[HRLD VICADA] ${kindLabel} — ${name.trim()}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
+    const subject = `[HRLD VICADA] ${kindLabel} - ${name.trim()}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
     return `mailto:${managementEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       buildBrief()
     )}`;
@@ -602,7 +602,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
     const trimmedName = name.trim();
     const trimmedLoc = locationOrOrg.trim();
     const locationLabel = kind === 'event' ? 'Venue' : 'Organization';
-    const subject = `[HRLD VICADA] ${kindLabel} — ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
+    const subject = `[HRLD VICADA] ${kindLabel} - ${trimmedName}${trimmedLoc ? ` (${trimmedLoc})` : ''}`;
 
     const viaLabel =
       replyMethod === 'phone'

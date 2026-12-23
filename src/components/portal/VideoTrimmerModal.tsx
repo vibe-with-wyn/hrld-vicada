@@ -291,7 +291,7 @@ export const VideoTrimmerModal: React.FC<{
       let result = await encodeSegmentPass(960, 1_800_000);
       if (result.blob.size > FILE_LIMITS.videoUploadMaxBytes) {
         setProgressPct(0);
-        setStatusLabel('Clip exceeded 15 MB — optimizing at 720p lightweight bitrate...');
+        setStatusLabel('Clip exceeded 15 MB. Optimizing at 720p lightweight bitrate...');
         result = await encodeSegmentPass(720, 1_100_000);
       }
 

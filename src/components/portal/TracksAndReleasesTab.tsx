@@ -606,7 +606,7 @@ export const TracksAndReleasesTab: React.FC<{
 
         <details className="rounded-2xl border border-white/10 bg-[#0B0C0E]/55 p-4">
           <summary className="cursor-pointer font-mono-tech text-xs font-bold tracking-wider text-white/75 hover:text-[#FACC15]">
-            UPCOMING SLOTS — TEMPORARY PREVIEWS ({draft.placeholderReleases.length})
+            UPCOMING SLOTS (TEMPORARY PREVIEWS: {draft.placeholderReleases.length})
           </summary>
           <div className="mt-4 space-y-3">
             {draft.placeholderReleases.map((ph, idx) => (

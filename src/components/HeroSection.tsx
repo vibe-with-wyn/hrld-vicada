@@ -148,15 +148,21 @@ export const HeroSection: React.FC<{
           href="#album-7665"
           className="group w-full md:w-[320px] rounded-3xl border border-white/15 bg-[#121519]/90 backdrop-blur-xl overflow-hidden transition-transform duration-300 hover:-translate-y-1 shadow-2xl"
         >
-          <div className="relative h-28 w-full overflow-hidden">
+          <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-[#0B0C0E]">
+            <img
+              src={hero.featuredImage}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-md"
+            />
             <img
               src={hero.featuredImage}
               alt={hero.featuredImageAlt}
               width={400}
               height={240}
-              className="h-full w-full object-cover object-[50%_68%] transition-transform duration-500 group-hover:scale-105"
+              className="relative z-10 h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121519] via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#121519] via-transparent to-transparent" />
           </div>
 
           <div className="p-4 flex items-end justify-between gap-3">

@@ -24,7 +24,7 @@
       ]
     },
     {
-      "source": "/(Albums|Artist|EP|mv-clips|Typography Art|sfx)/(.*)",
+      "source": "/(Albums|Artist|EP|Single|mv-clips|Typography Art|sfx)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -140,7 +140,7 @@ export const FieldInput: React.FC<{
       />
       {hasDataUri && (
         <span className="block font-mono-tech text-[10px] text-red-300">
-          Base64 data URLs are blocked — use Upload instead.
+          Base64 data URLs are blocked. Use Upload instead.
         </span>
       )}
     </label>

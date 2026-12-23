@@ -20,14 +20,14 @@
       "logoSrc": "/Typography%20Art/hrld-bubble-brand.png",
       "headlineLine1": "Straight out of CDO.",
       "headlineLine2": "Built from concrete & gold.",
-      "subtitlePrefix": "Turn up the ",
-      "subtitleHighlight": "7665 ALBUM",
-      "subtitleSuffix": " or step inside the late-night visual sessions.",
+      "subtitlePrefix": "Stream ",
+      "subtitleHighlight": "every record",
+      "subtitleSuffix": " or step inside the night visuals uncut.",
       "storyCtaLabel": "How I Became an Artist",
-      "featuredTitle": "7665 ALBUM",
-      "featuredSubtitle": "7 TRACKS OUT NOW",
-      "featuredImage": "/Artist/16.jpg",
-      "featuredImageAlt": "Hrld Vicada in yellow jersey for 7665 Album",
+      "featuredTitle": "SWITCH ALBUM",
+      "featuredSubtitle": "8 TRACKS OUT NOW",
+      "featuredImage": "/Albums/Switch/Switch%20Cover%20Art.PNG",
+      "featuredImageAlt": "Switch Album cover art by Hrld Vicada",
       "backdropVideo": "/Artist/Artist%20Video%201.mp4",
       "backdropPoster": "/Artist/13.jpg"
     },
@@ -106,7 +106,7 @@
     "messengerMobileUrl": "https://m.me/HRLDVICADA1111",
     "messengerDesktopUrl": "https://www.facebook.com/messages/t/100029049523343/",
     "modalTitle": "BOOKING & INQUIRIES",
-    "modalSubtitle": "Shows, features, sync, or press — lock in a date and drop the details below."
+    "modalSubtitle": "Shows, features, sync, or press. Lock in a date and drop the details below."
   },
   "streamingLinks": [
     {
@@ -467,7 +467,19 @@
         "vibe": "Sparse Drums, Raw Confessional"
       }
     ],
-    "singles": [],
+    "singles": [
+      {
+        "id": "lab-u-lab",
+        "number": "01",
+        "title": "LAB U LAB",
+        "album": "LAB U LAB",
+        "releaseType": "SINGLE",
+        "src": "/Single/lab-u-lab.mp3",
+        "duration": "2:52",
+        "vibe": "prod. @prodbluuji",
+        "coverSrc": "/Single/lab-u-lab-cover.webp"
+      }
+    ],
     "collections": {}
   },
   "videos": [
@@ -1014,10 +1026,10 @@
   "story": {
     "backLabel": "Back to Home",
     "headline": "How I became an artist.",
-    "introPrefix": "It started with notebooks and late nights in Cagayan de Oro. No big budget, no industry blueprint. Just putting real life into beats, visuals, and every drop since the ",
-    "introHighlight": "7665 Album",
-    "introSuffix": ".",
-    "featuredTrackId": "new-page",
+    "introPrefix": "Started solo from scratch in Balubal, Cagayan de Oro, writing my own bars, tracking my own vocals, and mixing every cut consistently. By God's grace, favored steps, and real friends who pointed the way to ",
+    "introHighlight": "DBC Grind",
+    "introSuffix": ", the road to the dream opened up.",
+    "featuredTrackId": "gikan-ni-lord",
     "catalogCtaLabel": "Explore Full Catalog",
     "heroImage": "/Artist/15.jpg",
     "heroImageAlt": "Hrld Vicada in gold jersey against industrial steel",
@@ -1025,47 +1037,48 @@
     "journeyHeading": "THE JOURNEY",
     "chapters": [
       {
-        "title": "Writing on concrete corners.",
-        "body": "Long before there was a studio setup or a press shot, I was filling pages in Cagayan de Oro and testing flows over rough instrumentals. Every verse came straight from the block, late-night rides, and figuring out my own pocket.",
+        "title": "Writing, recording, and mixing solo.",
+        "body": "No label co-sign, no outside engineer on call. I started strictly independent out of Balubal, Cagayan de Oro, filling pages with my own verses, recording my own takes, and learning to mix every vocal until the bounce sat right in the speakers.",
+        "image": "/Artist/17.webp",
+        "imageAlt": "Hrld Vicada working on beats and mixes outdoors with laptop and headphones",
+        "trackId": "midnyt"
+      },
+      {
+        "title": "Consistency when nobody was watching.",
+        "body": "Showing up every single session is what separated wishing from building. Writing through late nights, refining my own pockets, and putting real life on wax kept my hands sharp and my vision locked forward.",
+        "image": "/Artist/7.webp",
+        "imageAlt": "Hrld Vicada locked into a bedroom mic and desk recording session",
+        "imagePosition": "object-[50%_40%]",
+        "trackId": "new-page"
+      },
+      {
+        "title": "God's intervention and favored steps.",
+        "body": "Being on the right path today didn't happen by accident. Along the grind, God stepped in and placed favored people in my corner: true friends who believed early, opened doors, and helped carry the weight.",
         "image": "/Artist/13.jpg",
         "imageAlt": "High-angle monochrome portrait of Hrld Vicada in the night circuit",
-        "trackId": "buhata-ba"
-      },
-      {
-        "title": "Putting faces to the sound.",
-        "body": "With cuts like Di Na Ikaw, Ferver, Lost Forever, and Midnytd, I learned that visuals carry the same weight as the drums. Monochrome frames, low light, and unfiltered vocal takes turned demos into a full world.",
-        "image": "/Artist/4.webp",
-        "imageAlt": "After-midnight street flash portrait of Hrld Vicada",
-        "trackId": "halugon-tika"
-      },
-      {
-        "title": "Locking in 7665 with LAB U LAB.",
-        "body": "The 7665 Album pulled everything together in one place. From heavy 808 energy on Buhata Ba and Butangig Tubig to honest moments on Gikan Ni Lord and New Page, I built it alongside LAB U LAB on our own terms.",
-        "image": "/Artist/16.jpg",
-        "imageAlt": "Hrld Vicada in yellow jersey during CDO studio session",
-        "imagePosition": "object-[50%_72%]",
         "trackId": "gikan-ni-lord"
       },
       {
-        "title": "Switch, Bullet Spray, and what comes next.",
-        "body": "Stepping into Switch with Bullet Spray is about keeping that edge sharp as the room gets bigger. Same crew, same CDO roots, pushing the sound further without watering it down.",
-        "image": "/Artist/14.jpg",
-        "imageAlt": "CDO 9000 press portrait of Hrld Vicada",
-        "trackId": "bullet-spray"
+        "title": "Locking in with DBC Grind.",
+        "body": "Joining DBC Grind, the Dranoel Beatz Collective out of Cagayan de Oro, aligned my solo discipline with a hungry independent brotherhood. Moving with purpose, sharp as ever, and locked straight onto the dream.",
+        "image": "/Artist/6.webp",
+        "imageAlt": "Hrld Vicada performing live on stage in front of the DBC Grind backdrop",
+        "imagePosition": "object-[50%_58%]",
+        "trackId": "real-ones"
       }
     ],
     "pillars": [
       {
-        "title": "The Sound",
-        "description": "Bisaya and English cadence built around heavy 808s, tight pockets, and late-night melodies."
+        "title": "Self-Made Craft",
+        "description": "Writing, recording, and mixing my own tracks from the ground up with full control over every verse and bounce."
       },
       {
-        "title": "The Visuals",
-        "description": "Street flash photography, hand-drawn graffiti tags, and dark cinema that mirror the music."
+        "title": "Faith & Favor",
+        "description": "Walking through doors opened by God's intervention, blessed alignment, and real friends from day one."
       },
       {
-        "title": "Independence",
-        "description": "Made from the ground up with LAB U LAB and CDO collaborators, keeping full control of every drop."
+        "title": "DBC Grind",
+        "description": "Proud part of CDO's independent Dranoel Beatz Collective, pushing the city's hip-hop wave with grit and gold."
       }
     ]
   }

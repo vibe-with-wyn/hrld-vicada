@@ -100,6 +100,7 @@ export function buildPortfolioManifest(
     portfolio.site.hero.backdropPoster,
     portfolio.site.hero.featuredImage,
     ...portfolio.releases.map((r) => r.coverSrc),
+    ...portfolio.tracks.singles.map((s) => s.coverSrc),
   ];
   for (const url of essentialHeroImages) {
     push(url, 'images', 'essential');

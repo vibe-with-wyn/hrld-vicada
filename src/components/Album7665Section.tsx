@@ -501,7 +501,8 @@ export const Album7665Section: React.FC<{
             ) : (
               <>
                 <p className="font-mono-tech text-[11px] font-medium tracking-[0.2em] text-white/60 uppercase">
-                  {activeRelease.releaseType} / {activeRelease.tracks.length} TRACKS
+                  {activeRelease.releaseType} / {activeRelease.tracks.length}{' '}
+                  {activeRelease.tracks.length === 1 ? 'TRACK' : 'TRACKS'}
                 </p>
 
                 <h3 className="mt-1 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F4F3EF]">
